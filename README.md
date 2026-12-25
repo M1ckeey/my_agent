@@ -339,3 +339,17 @@ python -m unittest discover -v
 
 本地文档检索需先运行 `python -m rag.index build`；用法与范围见 [Step 9](docs/step9.md)。
 
+
+## 个人科研助手
+
+[科研 Skills、只读文库 MCP 和使用示例](docs/research-assistant.md)
+
+## FastAPI 科研工作台
+
+在项目根目录运行 python -m pip install -r requirements.txt，再运行 python web_app.py。打开 http://127.0.0.1:8787 。模型沿用 .env，示例文库可设置 MY_AGENT_MCP_CONFIG=mcp.example.json 后重启。仅供本机单用户使用，不要对外开放。历史保存在浏览器，追问最多携带最近四轮共 12000 字符。执行走 ReAct，完成后一次返回回答、工具和来源。
+
+### 实验记录
+
+侧栏进入实验记录，按项目、状态或关键词筛选。参数和指标建议每行写一个 名称=值，勾选 2 到 4 条按同名字段对比。复制实验会重置日期、状态、结果和结论。数据独立保存在 Windows 的 %LOCALAPPDATA%/Zhiyan/experiments.sqlite3，其他平台默认 ~/.local/share/Zhiyan/experiments.sqlite3。关闭服务后可复制该文件备份。记录不自动发给模型。
+
+[飞书文档 MCP 与实验正文编辑说明](docs/feishu.md)

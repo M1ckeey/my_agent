@@ -3,3 +3,10 @@ python-dotenv>=1.0.0
 langgraph>=1.1.2
 langgraph-checkpoint-postgres>=3.0.5
 psycopg[binary]>=3.2.0
+
+mcp>=2.3,<3
+PyYAML>=6,<7
+
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+markdown-it-py>=3,<5

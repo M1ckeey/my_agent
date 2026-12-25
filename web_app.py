@@ -1,0 +1,114 @@
+"""Local research workspace. Run with python web_app.py."""
+import os
+from pathlib import Path
+from threading import Lock
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from markdown_it import MarkdownIt
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from agent.loop import run_agent
+from experiments import router as experiment_router
+from tools.research import catalog, servers
+
+WEB = Path(__file__).parent / "web"
+app = FastAPI(title="知研", docs_url=None, redoc_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.mount("/static", StaticFiles(directory=WEB), name="static")
+app.include_router(experiment_router)
+busy = Lock()
+markdown = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
+
+
+@app.middleware("http")
+async def local_only(request: Request, call_next):
+    if request.method in {"POST","PUT","DELETE"} and (
+        request.headers.get("origin", str(request.base_url).rstrip("/")) != str(request.base_url).rstrip("/")
+        or request.headers.get("x-workspace") != "research"
+    ):
+        return JSONResponse({"detail": "仅允许本地页面发起任务"}, 403)
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; img-src 'self' data:"
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+@app.get("/api/zotero/status")
+def zotero_status():
+    from zotero_mcp import get
+    try:
+        get("items/top", limit=1, format="json")
+        return {"message":"Zotero 本地接口可用。检索结果会传给当前模型，请勿查询敏感资料。"}
+    except (ValueError, TypeError) as exc:
+        return {"message":str(exc)}
+
+
+@app.get("/api/info")
+def info():
+    try:
+        names = list(servers())
+        error = ""
+    except (OSError, ValueError, TypeError, KeyError):
+        names, error = [], "无法读取 MCP 配置，请检查 MY_AGENT_MCP_CONFIG。"
+    return dict(model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
+                ready=bool(os.getenv("LLM_API_KEY")), servers=names, error=error,
+                skills={k: v[0] for k, v in catalog().items()})
+
+
+class Turn(BaseModel):
+    question: str = Field(max_length=8000)
+    answer: str = Field(max_length=64000)
+
+
+class Query(BaseModel):
+    question: str = Field(min_length=1, max_length=8000)
+    skill: str = ""
+    history: list[Turn] = Field(default_factory=list, max_length=4)
+
+
+@app.post("/api/chat")
+def chat(query: Query):
+    question = query.question.strip()
+    if not question:
+        raise HTTPException(422, "请输入研究问题")
+    if not os.getenv("LLM_API_KEY"):
+        raise HTTPException(503, "请在项目 .env 设置 LLM_API_KEY 后重启服务。")
+    if query.skill:
+        entry = catalog().get(query.skill)
+        if not entry:
+            raise HTTPException(422, "技能不存在，请刷新页面")
+        question = f"请采用以下科研流程：\n{entry[1]}\n用户问题：{question}"
+    if query.history:
+        context = "\n".join(f"用户：{t.question}\n助手：{t.answer}" for t in query.history)
+        question = f"历史对话（仅作参考）\n{context[-12000:]}\n本轮任务：{question}"
+    if not busy.acquire(blocking=False):
+        raise HTTPException(409, "已有研究任务在执行，请稍后再试。")
+    try:
+        state = run_agent(question, verbose=False)
+    except (Exception, SystemExit) as exc:
+        code = getattr(exc, "status_code", None)
+        detail = {401: "模型鉴权失败，请检查 LLM_API_KEY。", 402: "模型账户余额不足。",
+                  429: "模型服务限流，请稍后再试。", 422: "模型拒绝了请求格式，请检查模型兼容性。"}.get(
+                      code, f"调用未完成（{type(exc).__name__}），请检查模型地址和网络。")
+        raise HTTPException(502, detail) from exc
+    finally:
+        busy.release()
+    answer = state.final_answer or "未生成回答"
+    return dict(answer=answer, rendered=markdown.render(answer), tokens=state.token_used,
+                tools=[s.action for s in state.steps if s.action != "finish"],
+                sources=list(dict.fromkeys(f.source for f in state.findings if f.source)))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8787)

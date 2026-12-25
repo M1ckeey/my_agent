@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>知研 · 科研工作台</title><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script><link rel="stylesheet" href="/static/lab.css"><script defer src="/static/lab.js"></script></head>
+<body><aside>
+<div class="brand"><svg viewBox="0 0 40 40"><path d="M3 32 16 5l5 11 5-9 12 25H3Zm7-4 6-12 5 12 5-11 5 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>知研 <small>Lab</small></div>
+<button id="new"><i data-i="plus"></i>新建对话</button>
+<nav><button id="experiments"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3h8M10 3v7L4 20q0 1 1 1h14q1 0 1-1l-6-10V3M8 14h8"/></svg></i>实验记录</button><button id="skills"><i data-i="grid"></i>科研技能</button><button id="mcp"><i data-i="plug"></i>MCP 服务</button></nav>
+<div class="label">历史对话</div><div id="history"></div>
+<button id="settings"><i data-i="gear"></i>工作台设置</button>
+</aside><div id="shade"></div>
+<main><header><button id="menu" aria-label="切换侧栏"><i data-i="panel"></i></button><span id="title">科研工作台</span><button id="model">正在连接</button></header>
+<section id="home"><div class="hero"><canvas width="1100" height="400"></canvas><div class="kicker">RESEARCH WORKSPACE</div><h1>今天想研究什么？</h1><p>从一个问题开始，检索文献、梳理思路，探索新的方向。</p></div></section>
+<section id="thread" hidden></section>
+<div id="entry"><form><textarea aria-label="研究问题" maxlength="8000" placeholder="输入研究问题，或粘贴论文标题、摘要…" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">自动选择技能</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
+<div id="cards"></div><div id="alert" role="status"></div></div>
+<footer>知研生成的内容可能有误，请核对原始文献。</footer><section id="lab" hidden>
+<div class="lab-row"><button id="backChat">← 返回对话</button><button id="addRun" class="primary">＋ 新建实验</button></div>
+<div class="kicker">EXPERIMENT NOTEBOOK</div><h1>实验记录</h1>
+<div class="lab-row filters"><input type="search" placeholder="搜索名称、参数、指标或结论" aria-label="搜索实验"><select aria-label="项目" id="projectFilter"></select><select aria-label="状态" id="statusFilter"><option value="">全部状态</option><option>计划中</option><option>进行中</option><option>已完成</option><option>失败</option></select></div>
+<div class="lab-row"><small id="count"></small><button id="compare" disabled>对比实验</button></div>
+<p id="notice" role="status"></p><div id="runs"></div>
+<dialog id="editor"><form id="record">
+<div class="heading"><strong>新建实验</strong><button type="button" class="close" aria-label="关闭实验">✕</button></div>
+<label>实验名称<input name="title" required maxlength="160" placeholder="例如：长期记忆模块消融实验"></label>
+<div class="lab-row"><label>项目<input name="project" list="projects" required maxlength="100" placeholder="例如：VLN"></label><datalist id="projects"></datalist><label>日期<input type="date" required name="day"></label><label>状态<select name="status"><option>计划中</option><option>进行中</option><option>已完成</option><option>失败</option></select></label></div>
+<label>实验设置<textarea name="setup" maxlength="4000" placeholder="目的、数据集、代码版本和运行环境"></textarea></label>
+<label>参数<textarea name="parameters" maxlength="8000" placeholder="每行一项，如 learning_rate = 0.001"></textarea></label>
+<label>结果指标<textarea name="metrics" maxlength="8000" placeholder="每行一项，如 SR = 62.5%"></textarea></label>
+<div class="doc-head"><b>实验正文</b><div><button type="button" id="previewDoc">预览</button><button type="button" id="downloadDoc">导出 Markdown</button></div></div>
+<div id="docbar">
+<button type="button" data-format="heading">H₂ 标题</button>
+<button type="button" data-format="bold"><b>B</b> 加粗</button>
+<button type="button" data-format="list">• 列表</button>
+<button type="button" data-format="todo">☐ 待办</button>
+<button type="button" data-format="table">▦ 表格</button>
+<button type="button" data-format="code">&lt;/&gt; 代码</button>
+<button type="button" data-format="template">实验模板</button>
+</div>
+<textarea name="document" aria-label="实验正文" maxlength="64000" placeholder="在这里写实验过程、插入对照表、粘贴训练日志… 支持 Markdown"></textarea>
+<div id="docPreview" hidden></div>
+<label>结论与后续计划<textarea name="notes" maxlength="16000" placeholder="观察、异常、日志路径或下一步"></textarea></label>
+<div id="cloud"><button type="button" id="publishDoc">同步到飞书</button><a id="openDoc" target="_blank" rel="noreferrer" hidden>在飞书中打开 ↗</a><small id="cloudStatus"></small></div><div role="alert"></div><div class="lab-row"><button id="removeRun" type="button">删除</button><button id="clone" type="button">复制为新实验</button><button class="primary">保存实验</button></div>
+</form></dialog>
+<dialog id="comparison"><div class="heading"><strong>实验对比</strong><button class="close" aria-label="关闭对比">✕</button></div><div id="matrix"></div></dialog>
+</section></main>
+<dialog><div class="heading"><strong></strong><button aria-label="关闭">✕</button></div><div id="details"></div></dialog></body></html>

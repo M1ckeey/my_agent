@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import os
+from .telemetry import record_call
 import sys
 import threading
 import time
@@ -51,6 +52,10 @@ class Message:
     tool_calls: list[ToolCall] | None
     reasoning_content: str | None = None
     total_tokens: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    usage_reported: bool = False
+    cached_input_tokens: int | None = None
 
 
 # ---------------------------------------------------------------- 客户端
@@ -176,11 +181,15 @@ def call_llm(
             if on_text:
                 on_text(text)
 
+        started = time.monotonic()
         try:
-            return _call_once(
+            result = _call_once(
                 client, model, messages, tools, _spy if on_text else None, max_tokens
             )
+            record_call(model=model, attempt=attempt + 1, status="success", elapsed_seconds=time.monotonic() - started, input_tokens=result.input_tokens, output_tokens=result.output_tokens, cached_input_tokens=result.cached_input_tokens, total_tokens=result.total_tokens if result.usage_reported and result.total_tokens > 0 else None)
+            return result
         except _RETRYABLE as exc:
+            record_call(model=model, attempt=attempt + 1, status="failed", error_type=type(exc).__name__, elapsed_seconds=time.monotonic() - started)
             if attempt >= retries or shown:
                 # 放弃前把底层原因补进消息里。SDK 的 APIConnectionError 文案只有一句
                 # 干巴巴的 "Connection error."，真正有用的信息全在 __cause__ 里：
@@ -206,6 +215,9 @@ def call_llm(
                 flush=True,
             )
             time.sleep(delay)
+        except Exception as exc:
+            record_call(model=model, attempt=attempt + 1, status="failed", error_type=type(exc).__name__, elapsed_seconds=time.monotonic() - started)
+            raise
 
     raise AssertionError("重试循环必须以 return 或 raise 结束")  # pragma: no cover
 
@@ -231,6 +243,9 @@ def _call_once(
         "stream": True,
     }
 
+    if os.getenv("LLM_INCLUDE_USAGE", "1") != "0":
+        kwargs["stream_options"] = {"include_usage": True}
+
     # 工具为空时不要发 tools=[]，有的服务端会因此报错
     if tools:
         kwargs["tools"] = tools
@@ -245,10 +260,22 @@ def _call_once(
     # tool_call 是分片下发的：同一个 index 的多片要拼起来，所以先按 index 归并
     slots: dict[int, dict] = {}
     total_tokens = 0
+    input_tokens = output_tokens = None
+    usage_reported = False
+    cached_input_tokens = None
 
     for chunk in client.chat.completions.create(**kwargs):
         usage = getattr(chunk, "usage", None)
         if usage is not None:
+            usage_reported = True
+            def field(name):
+                return usage.get(name) if isinstance(usage, dict) else getattr(usage, name, None)
+            input_tokens = field("prompt_tokens")
+            output_tokens = field("completion_tokens")
+            details = field("prompt_tokens_details")
+            cached_input_tokens = details.get("cached_tokens") if isinstance(details, dict) else getattr(details, "cached_tokens", None)
+            if cached_input_tokens is None:
+                cached_input_tokens = field("prompt_cache_hit_tokens")
             value = getattr(usage, "total_tokens", None)
             if value is None and isinstance(usage, dict):
                 value = usage.get("total_tokens")
@@ -285,6 +312,7 @@ def _call_once(
         ] or None,
         reasoning_content="".join(reason_parts) or None,
         total_tokens=total_tokens,
+        input_tokens=input_tokens, output_tokens=output_tokens, usage_reported=usage_reported, cached_input_tokens=cached_input_tokens,
     )
 
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import hashlib
+from decimal import Decimal, InvalidOperation
 import os
 import re
 from collections.abc import Sequence
@@ -79,16 +81,40 @@ def _default_research(tasks: list[str]) -> Sequence[ResearchFinding]:
     return findings
 
 
+def _report_evidence(finding: ResearchFinding) -> ResearchFinding:
+    """Give calculator records stable IDs and preserve expression/result together."""
+    if finding.source_type != "calculator" or finding.source != "calculator":
+        return finding
+    try:
+        arguments = json.loads(finding.query)
+        expression = arguments.get("expression")
+        if not isinstance(expression, str) or not expression.strip():
+            return finding
+        if not Decimal(finding.content.strip()).is_finite():
+            return finding
+    except (ValueError, TypeError, AttributeError, InvalidOperation):
+        return finding
+    identity = hashlib.sha256((finding.query + "\0" + finding.content).encode()).hexdigest()[:16]
+    return replace(finding, source="calculator:" + identity,
+                   content=f"计算器验证：{expression.strip()} = {finding.content.strip()}")
+
+
+def _usable_evidence(finding: ResearchFinding) -> bool:
+    return finding.source.startswith(("http://", "https://", "file:")) or (
+        finding.source_type == "calculator" and finding.source.startswith("calculator:")
+    )
+
+
 def _default_write(state: ResearchState) -> str:
     """Summarize source-addressed evidence and keep the excerpts auditable."""
-    findings = ContextManager().compact(state.findings)
+    findings = ContextManager().compact([_report_evidence(f) for f in state.findings])
     summaries = _synthesize_answers(state, findings)
     lines = [f"# {state.topic}", "", "## 研究结论", ""]
     supported_questions = 0
     for question in state.subquestions:
         if any(
             finding.subquestion_id == question.id
-            and finding.source.startswith(("http://", "https://", "file:"))
+            and _usable_evidence(finding)
             for finding in findings
         ):
             supported_questions += 1
@@ -105,7 +131,7 @@ def _default_write(state: ResearchState) -> str:
             if (finding.subquestion_id == question.id
                 or finding.task_id == question.question
                 or finding.query == question.question)
-            and finding.source.startswith(("http://", "https://", "file:"))
+            and _usable_evidence(finding)
             and finding.content.strip()
         ]
         if not matched:
@@ -139,7 +165,7 @@ def _synthesize_answers(
         matched = [
             finding for finding in findings
             if finding.subquestion_id == question.id
-            and finding.source.startswith(("http://", "https://", "file:"))
+            and _usable_evidence(finding)
         ][:3]
         for finding in matched:
             identifier = f"s{len(evidence) + 1}"
@@ -161,6 +187,7 @@ def _synthesize_answers(
             [
                 {"role": "system", "content": (
                     "你是研究报告写作者。只根据给出的证据回答各子问题，不添加证据中没有的事实。"
+                    "calculator: 来源是工具计算证据，不是网页；保留表达式、结果并按题意说明单位，不虚构单位或来源网址。"
                     "尽量逐项回答每个子问题；每条结论必须给出支撑它的证据 id；"
                     "证据不足的子问题不要输出。"
                     "只返回 JSON 对象：{\"answers\":[{\"question_id\":\"q1\","
@@ -273,7 +300,8 @@ def _llm_critic(state: ResearchState) -> tuple[str, list[dict[str, Any]]]:
 
 def _default_validate(state: ResearchState) -> Sequence[dict[str, Any]]:
     """检查子问题覆盖、来源存在性，以及报告内容是否来自 findings。"""
-    sources = {finding.source for finding in state.findings}
+    evidence_findings = [_report_evidence(f) for f in state.findings]
+    sources = {finding.source for finding in evidence_findings}
     citations: list[dict[str, Any]] = []
     for question in state.subquestions:
         matched = [
@@ -297,7 +325,7 @@ def _default_validate(state: ResearchState) -> Sequence[dict[str, Any]]:
     pattern = re.compile(r"来源：([^）\n]+)")
     for match in pattern.finditer(state.report):
         source = match.group(1).strip()
-        source_findings = [finding for finding in state.findings if finding.source == source]
+        source_findings = [finding for finding in evidence_findings if finding.source == source]
         report_text = state.report
         normalized_report = " ".join(report_text.split())
         supported = any(
@@ -306,7 +334,7 @@ def _default_validate(state: ResearchState) -> Sequence[dict[str, Any]]:
         )
         citations.append(
             {
-                "type": "citation",
+                "type": "calculation" if source.startswith("calculator:") else "citation",
                 "source": source,
                 "exists": source in sources,
                 "supported": supported,

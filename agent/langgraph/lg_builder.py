@@ -7,6 +7,7 @@ through RunnableConfig and compiles the topology with its own checkpointer.
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 import json
 from uuid import uuid4
 from collections.abc import Callable, Sequence
@@ -23,6 +24,7 @@ from ..state import ResearchFinding
 from .checkpoint import memory_checkpointer
 from .lg_nodes import (
     _default_research,
+    _report_evidence,
     _default_validate,
     _default_write,
     _llm_critic,
@@ -168,6 +170,17 @@ def critic(state: ResearchState, *, config: RunnableConfig) -> dict[str, Any]:
             f"Critic 返回了未知信号 {signal!r}，必须是 revise 或 stop"
         )
     return {
+        "reflection_log": list(state.reflection_log) + [{
+            "round": len(state.reflection_log) + 1,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "signal": signal,
+            "route": route_critic(replace(state, critic_signal=signal, next_queries=next_queries)),
+            "budget_exhausted": state.budget_exhausted,
+            "critic_invoked": not state.budget_exhausted,
+            "depth": state.depth, "state_tokens": state.token_used,
+            "findings_count": len(state.findings),
+            "next_queries_count": len(next_queries),
+        }],
         "critic_signal": signal,
         "next_queries": next_queries,
         "status": "critic",
@@ -235,7 +248,7 @@ def write(state: ResearchState, *, config: RunnableConfig) -> dict[str, Any]:
         for marker in ("本项目", "这个项目", "此项目", "本仓库", "这个仓库", "my_agent", "readme.md", "docs/")
     )
     report_findings = [
-        finding for finding in raw_findings
+        _report_evidence(finding) for finding in raw_findings
         if local_topic or not finding.source.startswith("file:")
     ]
     compressed = services.context_manager.compress(

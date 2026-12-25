@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "zotero": {
+      "command": "python",
+      "args": ["zotero_mcp.py"],
+      "allow": ["search_papers", "get_paper"]
+    }
+  }
+}

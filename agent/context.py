@@ -47,7 +47,7 @@ class ContextManager:
     def compact(self, findings: list[ResearchFinding]) -> list[ResearchFinding]:
         """去重、截断并限制总数量，保持输入顺序。"""
         compacted: list[ResearchFinding] = []
-        for finding in self.dedupe(findings)[: self.max_findings]:
+        for finding in sorted(self.dedupe(findings), key=lambda f: f.source_type != "calculator")[: self.max_findings]:
             if len(finding.content) <= self.max_chars_per_finding:
                 compacted.append(finding)
                 continue
@@ -82,7 +82,7 @@ class ContextManager:
 
         groups: dict[tuple[str, str], list[ResearchFinding]] = {}
         for finding in deduped:
-            groups.setdefault((finding.source, finding.task_id), []).append(finding)
+            groups.setdefault((finding.source, finding.task_id, finding.query if finding.source_type == "calculator" else ""), []).append(finding)
 
         summarize = summarizer or self._llm_summarizer(
             topic=topic,

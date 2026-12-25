@@ -44,6 +44,7 @@ class ResearchState:
     token_used: int = 0
     max_tokens: int = 20000
     max_depth: int = 20
+    reflection_log: list[dict[str, Any]] = field(default_factory=list)
     critic_signal: str = ""
     next_queries: list[dict[str, Any]] = field(default_factory=list)
 

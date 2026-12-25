@@ -72,3 +72,72 @@ eval/
 4. 生成首份逐题评分和汇总报告，明确写出有效题数、未计算项、人工样本及局限。完成后再决定是否加入 LLM 裁判和更大的题集。
 
 本计划对应 [TODO.md](../TODO.md) 中的 Harness 与固定主题评测待办。
+
+## 离线复核与版本对比（2026-12-09）
+
+在项目根目录运行。以下离线命令不调用模型 API：
+
+```powershell
+python eval/workflow.py prepare --run-dir eval/results/<run>
+python eval/score.py --output-dir eval/results/<run>
+python eval/workflow.py render --run-dir eval/results/<run>
+python eval/workflow.py compare --baseline eval/results/<before> --run-dir eval/results/<after>
+```
+
+`prepare` 在 `review_drafts/` 生成纯报告、证据材料和 JSON 模板，不覆盖已有 JSON 草稿。填写 reviewer、每条引用的 exists/faithful 与判断理由、coverage_checks 后，将完整 JSON 复制到该轮 `review/`。模板中的 null 必须替换为布尔值；预期子问题仍须独立人工校准，不能只为出分修改 annotation_status。模板绑定 raw 哈希，报告重跑后旧复核不能继续使用。重新生成草稿时请先将旧草稿另存，再删除对应草稿文件。
+
+`render` 生成 summary.md；`compare` 生成 comparison.json，只对题集版本、指标版本、题目 ID 集一致的结果比较。只有两边都 measured 的数值才计算差值；比例差乘 100 才是百分点。比较仍需核对模型、预算、工具与审核者差异，不代表统计显著性。旧产物没有题集内容哈希，所以相同版本仍需确保题集内容未被修改。
+
+真实研究运行继续使用 run.py（会调用模型及搜索 API）：
+
+```powershell
+python eval/run.py --output-dir eval/results/<new-run> --limit 2
+python eval/run.py --output-dir eval/results/<new-run>
+python eval/run.py --output-dir eval/results/<new-run> --retry-failed
+```
+
+默认不重跑已结束的任务；显式 --retry-failed 只重试 failed，并在 attempts/ 保留原产物。修改模型或预算应建立新运行目录。--limit 是试跑，当前评分仍以完整 8 题为分母并显示缺失题，不能作为全量成绩。未完成标注和复核前，结果仍属于试跑而非正式完整基线。
+
+## 运行日志（2026-12-09）
+
+新运行的 raw 中保存 reflection_log：每次经过 Critic 节点的时间、轮次、原始 signal、实际 route、是否调用 Critic、预算触顶标志、研究深度、内部 token 和材料/补查数量。预算触顶的节点访问也计为一轮，但 critic_invoked=false；轮次不等于 LLM 调用次数。checkpoint 会保留这份列表。
+
+eval/run.py 自动在 logs/<题目ID>_<thread_id>.jsonl 保存模型调用元数据，包括模型、外层尝试序号、耗时、成功/失败、错误类型以及服务端返回的输入/输出/总 token。子 agent 线程继承同一日志上下文，任务之间隔离。日志不包含 prompt、回答、API Key 或异常正文。每行即时追加，失败重跑使用新的 thread_id 文件。
+
+当前限制：SDK 内部重试不可见；流式失败后的已消费用量可能未知；服务商未返回 usage 时字段为 null。日志暂未请求强制 stream usage 选项，以保持已有兼容端点行为；服务端默认不返回用量时仍缺失。金额、缓存用量及职责分桶尚未实现，不能将该日志直接当作完整账单。CLI 直接运行目前只在状态中保留 Critic 日志，模型 JSONL 日志由评测运行器启用。旧运行不会补造日志，score.py 对新 reflection_log 可计算 Critic 节点轮数，费用状态仍保持 partial。
+
+## 历史可选工具：模型费用记录（已退出默认流程）
+
+`agent/llm.py` 默认请求流式 usage；不支持 stream_options 的兼容服务请设置 `LLM_INCLUDE_USAGE=0`（缺失用量仍标未知，不估算）。日志新增缓存输入计数，支持 prompt_tokens_details.cached_tokens 与 prompt_cache_hit_tokens。成功请求缺输入或输出用量、缓存阶梯价格缺缓存计数、模型未配置价格、失败请求无法获取用量，都会标记未计费。
+
+创建自己的 prices.json，格式如下（下面是虚构测试单价，必须替换，不能作为真实报价）：
+
+```json
+{"currency":"CNY","as_of":"2026-12-09","source":"填写实际渠道价格来源","models":{"你的精确模型名称":{"input_per_million":2,"output_per_million":8,"cached_input_per_million":1}}}
+```
+
+所有单价均为每百万 token、同一币种。若供应商明确所有输入统一价格，省略 cached_input_per_million。当前只支持固定单价和缓存输入折扣；分时、上下文长度阶梯、缓存写入附加费、套餐及搜索费用未覆盖，不得套用不适合的价表。
+
+```powershell
+python eval/cost.py --run-dir eval/results/logging_v1 --prices prices.json
+python eval/score.py --output-dir eval/results/logging_v1
+python eval/workflow.py render --run-dir eval/results/logging_v1
+```
+
+首次计算冻结 pricing.snapshot.json，后续拒绝不同价格覆盖；生成 costs.json 的逐题和整轮费用，汇总包含 logs 中所有尝试（含失败重跑）。已知费用 known_amount 始终单列；不完整时 amount/value=null。没有日志不等于免费。score.py 检测价格快照后重新汇总费用，写入 summary 的 token_cost 和 llm_costs；逐题七项旧 token_cost 仍保留内部计数，实际金额请查看 llm_costs.per_question。这里的 measured 只表示已记录调用可按价表计算，不等于服务商账单完整：SDK 隐藏重试、未返回用量的失败、搜索服务等费用无法据此确认。原始日志保留，可离线复算；无需再次调用 agent。
+
+
+## 当前默认：Token 消耗（无需价格配置）
+
+按用户选择，第五项改为 token_consumption，指标版本升级为 v4-tokens-2026-12-09。默认评分不读取价格、不生成费用、不需要提供单价。历史 cost.py 仅作为可选工具保留。
+
+```powershell
+python eval/score.py --output-dir eval/results/<run>
+python eval/workflow.py render --run-dir eval/results/<run>
+# 只查看消耗时：
+python eval/tokens.py --run-dir eval/results/<run>
+```
+
+生成 tokens.json，分别给出 input_tokens、output_tokens、cached_input_tokens、total_tokens 已知小计和各字段有用量的调用数。缓存输入包含在输入中，不额外相加；总量缺失但输入和输出齐全时可相加推导，并记录推导次数。汇总包含 logs 中所有尝试（包括重跑）；失败和用量缺失会让完整总量为 null，已知小计继续展示。summary.json 的逐题与汇总使用同一口径；全题集缺日志时汇总标 partial/unavailable。没有日志不代表零消耗。SDK 隐藏重试不在统计范围内。
+
+旧版本 summary 不能直接与新版比较，应使用同一新版评分器重算；缺日志的历史轮次仍无法恢复完整用量。

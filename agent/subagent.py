@@ -19,6 +19,7 @@ max_steps 默认给 5（主循环是 8）也是同一个道理：子任务的目
 from __future__ import annotations
 
 import os
+from contextvars import copy_context
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -32,7 +33,7 @@ from .state import AgentState, ResearchFinding
 
 # 子 agent 能用的工具。**不含 delegate / plan_research**：前者防递归，后者是主
 # agent 的职责——子任务已经是拆好的，不需要再拆一次。
-SUBAGENT_TOOLS = ("web_search", "arxiv_search", "read_file", "rag_search", "calculator")
+SUBAGENT_TOOLS = ("web_search", "arxiv_search", "read_file", "rag_search", "calculator", "load_skill", "research_mcp")
 
 # 单条结论的字符上限。提示词里已经要求写短，这里是硬兜底：四个子 agent 的结论会
 # 一起进主上下文，一条失控就能把主 agent 挤爆。
@@ -116,7 +117,9 @@ def run_subagent(task: str, *, model: str, max_steps: int) -> SubagentResult:
         # 不会递归。
         for call in message.tool_calls:
             blocked = trigger_hooks("PreToolUse", sub_state, call)
-            if blocked is not None:
+            if call.function.name not in SUBAGENT_TOOLS:
+                observation = "错误：子任务无权使用该工具"
+            elif blocked is not None:
                 observation = str(blocked)
             else:
                 observation = run_tool(call.function.name, call.function.arguments)
@@ -203,7 +206,7 @@ def run_subagents(
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
-            pool.submit(run_with_retries, task): i
+            pool.submit(copy_context().run, run_with_retries, task): i
             for i, task in enumerate(tasks)
         }
         for future in as_completed(futures):

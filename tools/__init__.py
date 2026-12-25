@@ -26,6 +26,7 @@ from collections.abc import Collection
 
 from .arxiv_search import arxiv_search
 from .base import Tool
+from .research import catalog, load_skill, research_mcp
 from .calculator import calculator
 from .compact import compact
 from .delegate import delegate
@@ -47,6 +48,8 @@ TOOLS: dict[str, Tool] = {
     "rag_search": Tool.of(rag_search),
     "plan_research": Tool.of(plan_research),
     "delegate": Tool.of(delegate),
+    "load_skill": Tool.of(load_skill),
+    "research_mcp": Tool.of(research_mcp),
 }
 
 
@@ -59,7 +62,13 @@ def to_openai_tools(only: Collection[str] | None = None) -> list[dict]:
             按 fan-out 的幂次涨。传 None 就是全表。
     """
     names = list(TOOLS) if only is None else list(only)
-    return [TOOLS[name].openai_spec() for name in names if name in TOOLS]
+    specs = [TOOLS[name].openai_spec() for name in names if name in TOOLS]
+    for spec in specs:
+        if spec["function"]["name"] == "load_skill":
+            spec["function"]["description"] += "\n" + "\n".join(
+                f"{key} — {entry[0]}" for key, entry in catalog().items()
+            )
+    return specs
 
 
 def run_tool(name: str, arguments: str) -> str:

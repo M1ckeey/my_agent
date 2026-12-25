@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from collections import Counter
 import json
 from pathlib import Path
 import re
 
 EVAL_DIR = Path(__file__).resolve().parent
-METRIC_VERSION = "v3-seven-2026-10-19"
+METRIC_VERSION = "v4-tokens-2026-12-09"
 
 
 def _metric(status: str, value=None, reason: str = "", **details) -> dict:
@@ -33,6 +34,10 @@ def _seven_for_question(row: dict, raw: dict, citations: list[dict], output_dir:
 
     review_path = output_dir / "review" / f"{row['id']}.json"
     review = json.loads(review_path.read_text(encoding="utf-8")) if review_path.exists() else {}
+    if review.get("raw_sha256"):
+        digest = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        if digest != review["raw_sha256"]:
+            raise ValueError(f"{row['id']} review belongs to different raw artifact")
     source_specific = bool(citations) and all(
         _specific_source(str(item.get("source", ""))) for item in citations
     )
@@ -72,10 +77,10 @@ def _seven_for_question(row: dict, raw: dict, citations: list[dict], output_dir:
         )
 
     token = raw.get("token_used")
-    token_cost = _metric(
+    token_consumption = _metric(
         "partial" if token is not None else "unavailable",
-        reason="仅有 ResearchState 内部 token 计数，缺输入/输出用量及价格" if token is not None else "模型用量缺失",
-        state_tokens=token, amount=None,
+        reason="仅有 ResearchState 内部计数，缺完整调用用量" if token is not None else "模型用量缺失",
+        state_tokens=token,
     )
     decisions = raw.get("reflection_log")
     steps = _metric(
@@ -108,7 +113,7 @@ def _seven_for_question(row: dict, raw: dict, citations: list[dict], output_dir:
         "citation_accuracy": citation,
         "information_coverage": coverage,
         "retrieval_hit_rate": _metric("not_applicable", reason="当前题集没有 RAG 检索目标标注"),
-        "token_cost": token_cost,
+        "token_consumption": token_consumption,
         "average_steps": steps,
         "reflection_effectiveness": reflection,
     }
@@ -182,7 +187,7 @@ def score(output_dir: Path) -> dict:
             measured_questions=len(cover_measured),
         ),
         "retrieval_hit_rate": _metric("not_applicable", reason="当前题集没有 RAG 检索目标标注"),
-        "token_cost": _metric("partial", reason="仅有状态 token 计数，无法按模型计费", state_tokens=sum(item["token_used_reported"] or 0 for item in per_question), amount=None),
+        "token_consumption": _metric("partial", reason="仅有状态 token 计数，缺完整调用日志", state_tokens=sum(item["token_used_reported"] or 0 for item in per_question)),
         "average_steps": _metric("measured" if len(step_measured) == len(rows) else "unavailable", sum(step_measured) / len(rows) if len(step_measured) == len(rows) else None, reason="仍有题目缺 Critic 轮次日志" if len(step_measured) != len(rows) else ""),
         "reflection_effectiveness": _metric("partial", critic_stops / len(rows), reason="只有终态结构性停止分类，缺逐轮决策与人工质量复核", critic_stops=critic_stops, hard_stops=hard_stops, total=len(rows)),
     }
@@ -208,6 +213,24 @@ def score(output_dir: Path) -> dict:
         "claim_support": None,
         "per_question": per_question,
     }
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("eval_tokens", EVAL_DIR / "tokens.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    tokens = module.summarize(output_dir)
+    summary["token_usage"] = tokens
+    summary["seven_metrics"]["token_consumption"] = dict(tokens["total"])
+    missing_tasks = [row["id"] for row in rows if row["id"] not in tokens["per_question"]]
+    if missing_tasks:
+        metric = summary["seven_metrics"]["token_consumption"]
+        metric["status"] = "partial" if tokens["total"]["observed_calls"] else "unavailable"
+        metric["value"] = None
+        metric["missing_tasks"] = missing_tasks
+    for item in per_question:
+        usage = dict(tokens["per_question"].get(item["id"], module.aggregate([])))
+        usage["state_tokens"] = item.get("token_used_reported")
+        item["seven_metrics"]["token_consumption"] = usage
+    summary["evaluation_complete"] = all(item["status"] in {"measured", "not_applicable"} for item in summary["seven_metrics"].values())
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
 

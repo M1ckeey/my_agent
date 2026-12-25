@@ -16,6 +16,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from agent.telemetry import capture_calls
 from dotenv import load_dotenv
 
 from agent.langgraph.checkpoint import memory_checkpointer
@@ -61,7 +62,9 @@ def _complete_artifact(path: Path, row: dict) -> bool:
     return data.get("id") == row["id"] and data.get("topic") == row["topic"] and bool(data.get("finished_at"))
 
 
-def run(output_dir: Path, limit: int | None = None) -> None:
+def run(output_dir: Path, limit: int | None = None, retry_failed: bool = False) -> None:
+    if limit is not None and limit <= 0:
+        raise ValueError("limit must be positive")
     meta, rows = _load_dataset()
     if limit is not None:
         rows = rows[:limit]
@@ -90,8 +93,13 @@ def run(output_dir: Path, limit: int | None = None) -> None:
     for row in rows:
         path = output_dir / "raw" / f"{row['id']}.json"
         if _complete_artifact(path, row):
-            print(f"[skip] {row['id']}", flush=True)
-            continue
+            previous = json.loads(path.read_text(encoding="utf-8"))
+            if retry_failed and previous.get("status") == "failed":
+                archive = output_dir / "attempts" / f"{row['id']}_{uuid4().hex}.json"
+                _write_json(archive, previous)
+            else:
+                print(f"[skip] {row['id']}", flush=True)
+                continue
         thread_id = uuid4().hex
         started = time.monotonic()
         artifact = {
@@ -103,7 +111,8 @@ def run(output_dir: Path, limit: int | None = None) -> None:
         }
         print(f"[run] {row['id']} {row['topic']}", flush=True)
         try:
-            state = graph.run(row["topic"], thread_id=thread_id)
+            with capture_calls(output_dir / "logs" / f"{row['id']}_{thread_id}.jsonl", thread_id):
+                state = graph.run(row["topic"], thread_id=thread_id)
             artifact.update(asdict(state))
         except (Exception, SystemExit) as exc:
             artifact.update(status="failed", error=f"{type(exc).__name__}: {exc}")
@@ -138,8 +147,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--retry-failed", action="store_true", help="Retry failed tasks, preserving previous artifacts")
     args = parser.parse_args()
-    run(args.output_dir, args.limit)
+    run(args.output_dir, args.limit, args.retry_failed)
 
 
 if __name__ == "__main__":
