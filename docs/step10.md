@@ -69,19 +69,19 @@ description: 根据论文的主要主张设计单变量消融实验
 `research_mcp` 的调用顺序是先列服务，再查工具的输入结构，最后执行。以下命令使用仓库中的样本，在当前 PowerShell 会话中验证真实 stdio 通信，不需要模型密钥。
 
 ```powershell
-$env:MY_AGENT_MCP_CONFIG = (Resolve-Path .\mcp.example.json).Path
+$env:MY_AGENT_MCP_CONFIG = (Resolve-Path .\mcp/mcp.example.json).Path
 python -c "from tools.research import research_mcp as m; print(m()); print(m('library')); print(m('library', 'search_papers', {'query':'Transformer'}))"
 ```
 
-结果应包含示例条目 `1706.03762`。这个环境变量会覆盖同名的 `.env` 配置，关闭该测试终端后再从新终端启动工作台即可恢复。样本数据和服务分别见 [papers.json](../examples/papers.json)、[library_server.py](../examples/library_server.py)。
+结果应包含示例条目 `1706.03762`。这个环境变量会覆盖同名的 `.env` 配置，关闭该测试终端后再从新终端启动工作台即可恢复。样本数据和服务分别见 [papers.json](../mcp/examples/papers.json)、[library_server.py](../mcp/examples/library_server.py)。
 
 每次调用独立启动本地进程，初始化客户端、检查服务工具白名单，再查询或执行。普通 MCP 请求超时为 30 秒，工具结果超过 16,000 字符会截断。只配置受信任的程序，服务进程具有本机用户权限。[子 Agent](../agent/subagent.py) 也能加载技能和使用 MCP，执行前再次检查子任务工具集合，避免递归委派。
 
 ### Zotero 个人文库
 
-打开桌面客户端，在设置的高级选项启用本地 API。在 `.env` 中加入 `MY_AGENT_MCP_CONFIG=mcp.zotero.json`。重启后点击「MCP 服务」检查连接。若返回 403，先检查本地 API 开关。
+打开桌面客户端，在设置的高级选项启用本地 API。在 `.env` 中加入 `MY_AGENT_MCP_CONFIG=mcp/mcp.zotero.json`。重启后点击「MCP 服务」检查连接。若返回 403，先检查本地 API 开关。
 
-[Zotero 服务](../zotero_mcp.py) 只访问本机个人文库。`search_papers` 按题名、作者或年份查找，最多返回 10 条。`get_paper` 按条目 key 获取摘要与标签。它不读取 PDF 全文，也不修改文库。检索结果可能随对话发给模型。自定义服务配置见 [科研助手指南](research-assistant.md)。
+[Zotero 服务](../mcp/zotero_mcp.py) 只访问本机个人文库。`search_papers` 按题名、作者或年份查找，最多返回 10 条。`get_paper` 按条目 key 获取摘要与标签。它不读取 PDF 全文，也不修改文库。检索结果可能随对话发给模型。自定义服务配置见 [科研助手指南](research-assistant.md)。
 
 ## 4. 把研究假设写成可对比的实验
 
@@ -110,7 +110,7 @@ Windows 数据库为 `%LOCALAPPDATA%\Zhiyan\experiments.sqlite3`，其他平台�
 按 [飞书配置指南](feishu.md) 设置 `FEISHU_APP_ID`、`FEISHU_APP_SECRET` 和 `FEISHU_FOLDER_TOKEN`，并授予应用对目标目录的编辑权限。飞书服务和 Zotero 可以同时启用。
 
 - **发布**：保存并重新打开实验，确认「同步到飞书」。独立写进程读取指定编号与版本，首次创建文档，此后将完整版本追加在同一文档末尾。整个实验的字段都会发往飞书，确认前检查目录成员与内容。
-- **重试**：[飞书服务](../feishu_mcp.py) 在建文档后保存关联，分批追加内容，按文档、版本与批次生成幂等标识。成功发布的同一版本会跳过。创建请求中断时仍应先核对云端目录，避免重复建文档。
+- **重试**：[飞书服务](../mcp/feishu_mcp.py) 在建文档后保存关联，分批追加内容，按文档、版本与批次生成幂等标识。成功发布的同一版本会跳过。创建请求中断时仍应先核对云端目录，避免重复建文档。
 - **读取**：向助手明确提出「读取飞书实验 #1 的最新结论」。普通模型工具只开放 `read_experiment`，读取已关联文档末尾最多 6,000 个字符。正文可能进入模型上下文。
 - **边界**：标题和列表转换为文档块，复杂格式部分保留 Markdown 文本。飞书手动修改不会回写 SQLite，删除本地记录也不会删除云端文档。
 
@@ -157,4 +157,4 @@ python -m unittest tests.test_calculator_evidence tests.test_runtime_logs tests.
 
 第一组覆盖技能加载、示例 MCP 子进程、文库工具、工作台、实验版本冲突和飞书模拟接口。第二组覆盖计算证据、日志、Token、费用与评测复核。通过本地测试后，真实 Zotero 和飞书仍需在已授权环境中分别验证。新增文档后运行 `python -m rag.index build`，让本地检索包含本步内容。
 
-[返回项目首页](../README.md) · [上一步：本地文档 RAG](step9.md)
+[返回项目首页](../README.md) · [上一步：本地文档 RAG](step9.md) · [下一步：arXiv 论文日报与 MCP 目录整理](step11.md)

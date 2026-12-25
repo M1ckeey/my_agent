@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>昨天，你的研究领域发生了什么？ · 知研</title>
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/papers.css">
+<script defer src="/static/papers.js"></script></head>
+<body>
+<aside><a href="/" class="brand">知研 <small>Lab</small></a>
+<a href="/" class="back">← 返回科研工作台</a>
+<div class="label">历史简报</div><div id="archive"></div></aside>
+<main><div id="paper">
+<header><span>ARXIV　/　DAILY</span><button id="refresh">↻ 立即检查</button><button id="options">订阅设置</button></header>
+<h1>昨天，你的研究领域发生了什么？</h1>
+<div id="status" role="status"></div>
+<select id="mobile" aria-label="历史简报"></select>
+<div id="issue"></div>
+</div></main>
+<dialog><form>
+<div class="heading"><b>订阅设置</b><button type="button" id="close">✕</button></div>
+<label>研究领域<input name="topic" required maxlength="80"></label>
+<label>标题关键词（英文逗号分隔，匹配任意一项）<textarea required name="keywords" maxlength="400"></textarea></label>
+<label>每隔几天检查（1–5 天）<input name="days" type="number" min="1" max="5" required></label>
+<label>运行时间（本机时区）<input name="clock" type="time" required></label>
+<label><input type="checkbox" name="enabled"> 自动检查，工作台服务需保持运行</label>
+<label><input type="checkbox" name="ai"> 中文导读，发送前 10 篇题录和摘要给模型并消耗 Token</label>
+<label><input type="checkbox" name="pdf"> 下载 PDF，每期前 10 篇，单篇上限 50 MiB</label>
+<p>按 arXiv 公告日期归档，检查 cs.RO、cs.CV、cs.AI 和 cs.CL 近期目录。无匹配时不调用模型。导读关闭后保留已有内容。</p>
+<small id="folder"></small><p id="error"></p>
+<button class="primary">保存订阅</button>
+</form></dialog></body></html>

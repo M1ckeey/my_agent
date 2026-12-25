@@ -11,14 +11,16 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent.loop import run_agent
+import paper_digest
 from experiments import router as experiment_router
 from tools.research import catalog, servers
 
 WEB = Path(__file__).parent / "web"
-app = FastAPI(title="知研", docs_url=None, redoc_url=None)
+app = FastAPI(lifespan=paper_digest.lifespan, title="知研", docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.include_router(experiment_router)
+app.include_router(paper_digest.router)
 busy = Lock()
 markdown = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
 
@@ -45,7 +47,7 @@ def index():
 
 @app.get("/api/zotero/status")
 def zotero_status():
-    from zotero_mcp import get
+    from tools.mcp_local.zotero_mcp import get
     try:
         get("items/top", limit=1, format="json")
         return {"message":"Zotero 本地接口可用。检索结果会传给当前模型，请勿查询敏感资料。"}

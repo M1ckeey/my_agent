@@ -101,7 +101,7 @@ async def export(key: int, version: int = Query(ge=1)):
 
     if not status(key)["configured"]:
         raise HTTPException(409, "尚未配置飞书应用。")
-    spec = {"command":"python", "args":["feishu_mcp.py","--writer"], "allow":["publish"],
+    spec = {"command":"python", "args":["mcp/feishu_mcp.py","--writer"], "allow":["publish"],
             "pass_env":[k for k in ("LOCALAPPDATA","FEISHU_APP_ID","FEISHU_APP_SECRET",
                                      "FEISHU_FOLDER_TOKEN") if k in os.environ]}
     try:

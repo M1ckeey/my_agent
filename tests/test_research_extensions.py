@@ -19,7 +19,7 @@ class ResearchExtensions(unittest.TestCase):
     def test_optional(self):
         self.assertIn("未配置", run_tool("research_mcp", "{}"))
 
-    @patch.dict(os.environ, MY_AGENT_MCP_CONFIG=str(ROOT / "mcp.example.json"))
+    @patch.dict(os.environ, MY_AGENT_MCP_CONFIG=str(ROOT / "mcp/mcp.example.json"))
     def test_stdio(self):
         def invoke(**kwargs):
             return run_tool("research_mcp", json.dumps(kwargs))

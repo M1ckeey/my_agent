@@ -13,3 +13,5 @@ form{background:white;border-radius:20px;border:1px solid #ccdcd2;padding:21px 2
   .hero {padding-bottom:16px}
   #thread {min-height:180px}
 }
+
+#daily{display:flex;align-items:center;gap:12px;padding:13px 16px;text-decoration:none;color:inherit;border-radius:10px}#daily:hover{background:#ffffff14}

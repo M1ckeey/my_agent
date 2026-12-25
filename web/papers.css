@@ -1,0 +1,22 @@
+a{text-decoration:none}aside a{color:#d7e8de}.back{padding:12px}.brand{display:flex}
+#archive{overflow:auto}#archive button{width:100%;display:block;text-align:left;font-size:14px}
+#archive button small{display:block;color:#b8d1c6;margin-top:6px}
+#paper{width:min(900px,89%);margin:25px auto 75px}
+header{padding:0;border-bottom:1px solid #cddbd1;padding-bottom:16px}
+header span{margin-right:auto;letter-spacing:2px;font-size:12px;color:#477561}
+#options,.primary{background:#1c5546;color:white;padding:11px 17px}
+h1{font-size:clamp(27px,3vw,42px);margin:30px 0 12px}
+#status,form p{font-size:13px;color:#62786c;line-height:1.8}
+#issue{margin-top:24px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.meta a{font-size:14px}
+.digest{background:#eaf1e6;padding:22px 26px;border-radius:15px;margin:22px 0;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.digest strong{display:block;margin-bottom:10px;color:#1b634c}
+article.card{border-top:1px solid #d5dfd6;margin:0;padding:25px 0;line-height:1.65;overflow-wrap:anywhere}
+.card h3{font:600 20px/1.4 Georgia,serif;margin:10px 0}
+.card p{color:#41584f}.card a{margin-right:18px}.card summary{margin-bottom:10px}
+dialog{padding:0;width:min(520px,96%)}form{padding:25px}label{display:block;margin:14px 0;line-height:1.6;font-size:14px}
+input:not([type=checkbox]),form textarea{width:100%;border:1px solid #d4e3d7;border-radius:9px;margin-top:5px;padding:9px;font:inherit}
+#folder{overflow-wrap:anywhere}#error{color:#993722}.primary{margin-top:12px}
+#mobile{display:none}
+@media(max-width:800px){body{display:block;overflow:auto}aside{display:flex;padding:8px 15px;position:static;width:100%;flex-direction:row;align-items:center;justify-content:space-between}.brand{margin:0}#archive,.label{display:none}#mobile{display:block;margin:14px 0;width:100%;padding:9px;border:1px solid #ddd;border-radius:9px}header span{letter-spacing:0;font-size:10px}header button{font-size:12px;padding:5px}#paper{margin-top:12px}main{overflow:visible}.digest{padding:16px}}

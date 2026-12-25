@@ -2,7 +2,7 @@
   "mcpServers": {
     "library": {
       "command": "python",
-      "args": ["examples/library_server.py"],
+      "args": ["mcp/examples/library_server.py"],
       "allow": ["search_papers"]
     }
   }

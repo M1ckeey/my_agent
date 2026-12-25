@@ -2,11 +2,11 @@ import json
 import unittest
 from unittest.mock import patch
 
-import zotero_mcp as z
+from tools.mcp_local import zotero_mcp as z
 
 
 class LocalTests(unittest.TestCase):
-    @patch("zotero_mcp.get")
+    @patch("tools.mcp_local.zotero_mcp.get")
     def test_search(self,get):
         row = {"key":"ABCD1234","data":{"title":"论文","abstractNote":"摘要"}}
         get.return_value = [row]

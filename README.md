@@ -10,6 +10,7 @@
 
 | 我想做什么 | 从哪里开始 | 得到什么 |
 | --- | --- | --- |
+| 追踪 VLN 论文 | 网页侧栏 → [论文日报](docs/paper-digest.md) | 昨日公告、可选模型中文导读、Markdown 归档与可选 PDF |
 | 讨论研究问题、精读论文、继续追问 | `python web_app.py` | 网页对话、工具调用、来源和 Token 统计 |
 | 记录一次训练或消融实验 | 网页侧栏 → 实验记录 | 可搜索的实验文档、指标对比和 Markdown 导出 |
 | 在终端执行一个任务 | `python main.py "问题"` | 工具执行过程和回答 |
@@ -80,9 +81,9 @@ seed = 42            SPL = 54.0%
 | --- | --- | --- |
 | 本地 RAG | `python -m rag.index build` | 用 BM25 检索项目 Markdown/TXT，返回文件行号。更新资料后重新建索引。[检索说明](docs/step9.md) |
 | 科研 Skills | 在 `skills/<名称>/SKILL.md` 添加流程 | 主 Agent 和研究子任务按需加载。[编写示例](skills/literature-review/SKILL.md) |
-| Zotero | 开启桌面端本地 API，设置 `MY_AGENT_MCP_CONFIG=mcp.zotero.json` | 只读检索题录、摘要和标签，尚不读取 PDF 全文。[连接说明](docs/research-assistant.md) |
+| Zotero | 开启桌面端本地 API，设置 `MY_AGENT_MCP_CONFIG=mcp/mcp.zotero.json` | 只读检索题录、摘要和标签，尚不读取 PDF 全文。[连接说明](docs/research-assistant.md) |
 | 飞书文档 | 配置应用和目标文件夹，保存实验后打开记录确认同步 | 首次创建文档，后续追加版本。无实时双向同步。[配置说明](docs/feishu.md) |
-| 自定义 MCP | 指定受信任的本地 stdio 服务及工具白名单 | 可从 [示例文库](mcp.example.json) 开始，按需添加工具。[接入说明](docs/research-assistant.md) |
+| 自定义 MCP | 指定受信任的本地 stdio 服务及工具白名单 | 可从 [MCP 目录](mcp/README.md) 的 [示例文库](mcp/mcp.example.json) 开始，按需添加工具。[接入说明](docs/research-assistant.md) |
 
 ### 数据保存在哪里
 
@@ -120,5 +121,7 @@ python -m rag.index search "实验记录 飞书" --top-k 3
 | [Step 3 · 任务拆分与子 Agent](docs/step3.md) | [Step 8 · 检查点与中断恢复](docs/step8.md) |
 | [Step 4 · Hooks 与上下文管理](docs/step4.md) | [Step 9 · 本地文档 RAG](docs/step9.md) |
 | [Step 5 · LangGraph 研究编排](docs/step5.md) | [Step 10 · 个人科研助手与实验工作台](docs/step10.md) |
+
+最新进展见 [Step 11 · arXiv 论文日报与 MCP 目录整理](docs/step11.md)，后续计划见 [TODO](TODO.md)。
 
 更多设计背景见 [架构说明](docs/architecture.md) 和 [Harness 设计](docs/harness.md)。

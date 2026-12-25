@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-import feishu_mcp as fs
+from tools.mcp_local import feishu_mcp as fs
 from web_app import app
 
 
@@ -29,8 +29,8 @@ class DocsTests(unittest.TestCase):
         self.assertEqual(self.client.get(self.url).json()[0]["document"],self.body["document"])
 
     @patch.dict("os.environ",FEISHU_FOLDER_TOKEN="folder")
-    @patch("feishu_mcp.auth",return_value="dummy")
-    @patch("feishu_mcp.request")
+    @patch("tools.mcp_local.feishu_mcp.auth",return_value="dummy")
+    @patch("tools.mcp_local.feishu_mcp.request")
     def test_publish(self,request,auth):
         request.side_effect = [{"data":{"document":{"document_id":"Test1"}}},
                                ValueError("busy"), {}, {}, {"data":{"content":"ok"}}]
