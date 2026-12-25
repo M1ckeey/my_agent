@@ -13,7 +13,12 @@ class WebTests(unittest.TestCase):
         self.client = TestClient(app, headers={"X-Workspace": "research"})
 
     def test_home(self):
-        self.assertIn("科研工作台", self.client.get("/").text)
+        home = self.client.get("/").text
+        self.assertIn("科研工作台", home)
+        self.assertIn("Loomind — Weaving Knowledge into Discovery.", home)
+        self.assertIn("编织知识，探索未知。", home)
+        self.assertIn("Loomind", self.client.get("/papers").text)
+        self.assertEqual(self.client.get("/static/mark.svg").status_code, 200)
         self.assertIn("paper-reading", self.client.get("/api/info").json()["skills"])
 
     def test_foreign_origin(self):

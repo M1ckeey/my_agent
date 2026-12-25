@@ -4,24 +4,24 @@
 .lab-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
 #lab .kicker{margin-top:36px}
 #lab h1{font-size:34px;margin-bottom:26px}
-#lab .primary{background:#1c5948;color:white;padding:11px 17px}
-#lab .primary:hover{background:#307560}
-#lab input:not([type=checkbox]),#lab select,#lab textarea{background:white;border:1px solid #d6e0d8;border-radius:9px;font-size:14px;line-height:1.5;color:#213a31;padding:10px;max-width:100%;min-width:0;outline-color:#629c83}
-#lab input{font:inherit;accent-color:#24654f}
+#lab .primary{background:#604ce6;color:white;padding:11px 17px}
+#lab .primary:hover{background:#5042c2}
+#lab input:not([type=checkbox]),#lab select,#lab textarea{background:white;border:1px solid #e1e2f0;border-radius:9px;font-size:14px;line-height:1.5;color:#22233e;padding:10px;max-width:100%;min-width:0;outline-color:#8777ed}
+#lab input{font:inherit;accent-color:#604ce6}
 #lab .filters{margin-bottom:12px}
 #lab input[type=search]{flex:1}
 #lab .filters select{max-width:26%}
-#compare,.empty button{color:#235c49;background:#dfede2;justify-content:center}
-#lab #notice{font-size:14px;color:#476952}
-.run,.empty{background:white;margin:12px 0;border:1px solid #dce5dc;border-radius:14px;padding:9px 15px}
+#compare,.empty button{color:#5748cd;background:#eeedff;justify-content:center}
+#lab #notice{font-size:14px;color:#6356af}
+.run,.empty{background:white;margin:12px 0;border:1px solid #e1e2f0;border-radius:14px;padding:9px 15px}
 .run{display:flex;gap:12px;align-items:center}
 .run button{display:grid;grid-template-columns:1fr auto;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere}
 .run small{display:block;margin-top:5px}
-.run button>small{grid-column:1/-1;color:#416455}
-.run span{background:#ebf3ea;font-size:13px;padding:5px 10px;border-radius:20px}
+.run button>small{grid-column:1/-1;color:#444961}
+.run span{background:#eeedff;font-size:13px;padding:5px 10px;border-radius:20px}
 .run input{height:17px;width:17px}
-.empty{text-align:center;padding:70px 20px;background:#f5f8f1;border:1px dashed #b6cbbd}
-.empty b{font-size:20px}.empty p{color:#64796d}.empty button{margin:22px auto 0}
+.empty{text-align:center;padding:70px 20px;background:#f7f7fd;border:1px dashed #ccc8ef}
+.empty b{font-size:20px}.empty p{color:#696d88}.empty button{margin:22px auto 0}
 #lab dialog{width:min(650px,95vw);max-height:92dvh;padding:0}
 #lab form{padding:22px;box-shadow:none;border:0}
 #lab label{display:flex;flex-direction:column;gap:6px;font-size:14px;margin:10px 0;flex:1;min-width:0}
@@ -31,21 +31,21 @@
 #lab #comparison{width:min(920px,95vw);padding:22px}
 #lab table{border-collapse:collapse;text-align:left;line-height:1.7;font-size:14px}
 #lab td,#lab th{padding:12px;white-space:pre-wrap;vertical-align:top;min-width:155px;overflow-wrap:anywhere}
-#lab th,#lab tr:first-child{background:#edf4ec}
+#lab th,#lab tr:first-child{background:#eeedff}
 @media(max-width:620px){#lab .lab-row{flex-wrap:wrap;gap:6px}#lab input[type=search]{flex-basis:100%}#lab .filters select{max-width:49%;flex:1}#lab label{flex-basis:100%;margin:6px 0}#lab form{padding:15px}#lab form button{padding:8px;font-size:13px}.run{padding:7px;gap:4px}#lab .kicker{margin-top:20px}}
 
 #lab #editor{width:min(910px,96vw)}
 #lab #record{padding:24px clamp(16px,5vw,62px) 28px}
-#lab #record input[name=title]{font:600 26px/1.6 "Microsoft Yahei",sans-serif;border:0;border-radius:0;border-bottom:1px solid #dce7de;padding:2px 0}
+#lab #record input[name=title]{font:600 26px/1.6 "Microsoft Yahei",sans-serif;border:0;border-radius:0;border-bottom:1px solid #e1e2f0;padding:2px 0}
 .doc-head,.doc-head>div,#docbar,#cloud{display:flex;align-items:center;flex-wrap:wrap}
 .doc-head{justify-content:space-between;margin-top:22px}
-#lab #record .doc-head button,#lab #docbar button,#cloud button{font-size:13px;color:#225d48;padding:9px;gap:3px}
-#docbar{border:1px solid #d6e0d8;background:#f6f9f5;border-radius:9px 9px 0 0;padding:3px}
-#lab #record textarea[name=document],#docPreview{border:1px solid #d6e0d8;width:100%;min-height:260px;padding:20px;line-height:1.9;font-size:15px;overflow-wrap:anywhere}
+#lab #record .doc-head button,#lab #docbar button,#cloud button{font-size:13px;color:#5748cd;padding:9px;gap:3px}
+#docbar{border:1px solid #e1e2f0;background:#f7f7fd;border-radius:9px 9px 0 0;padding:3px}
+#lab #record textarea[name=document],#docPreview{border:1px solid #e1e2f0;width:100%;min-height:260px;padding:20px;line-height:1.9;font-size:15px;overflow-wrap:anywhere}
 #lab #record textarea[name=document]{border-top:0;border-radius:0 0 9px 9px}
-#docPreview pre{overflow:auto;background:#f1f5f2;padding:14px}
+#docPreview pre{overflow:auto;background:#f7f7fd;padding:14px}
 #docPreview h1{font-size:22px}
 #docPreview h2{font-size:19px}
-#cloud{border-top:1px solid #dae5de;padding:10px 0;gap:10px;font-size:13px}
+#cloud{border-top:1px solid #e1e2f0;padding:10px 0;gap:10px;font-size:13px}
 #cloud small{flex:1;min-width:160px;overflow-wrap:anywhere}
 #cloud button{background:#e7f0ff;color:#294c8c}

@@ -16,7 +16,7 @@ from experiments import router as experiment_router
 from tools.research import catalog, servers
 
 WEB = Path(__file__).parent / "web"
-app = FastAPI(lifespan=paper_digest.lifespan, title="知研", docs_url=None, redoc_url=None)
+app = FastAPI(lifespan=paper_digest.lifespan, title="Loomind", docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.include_router(experiment_router)

@@ -1,21 +1,44 @@
 const $=s=>document.querySelector(s), box=$('textarea'), skill=$('select'), modal=$('body > dialog')
 const icons={plus:'M12 5v14M5 12h14',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',plug:'M7 6v6a5 5 0 0010 0V6M5 6h14M10 2v4M14 2v4M12 17v5',gear:'M3 6h8m4 0h6M3 17h3m4 0h11M15 6a2 2 0 11-4 0 2 2 0 014 0M10 17a2 2 0 11-4 0 2 2 0 014 0',panel:'M3 4h18v16H3zM9 4v16',spark:'M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4M18 2v6m-3-3h6',up:'M12 20V4M5 11l7-7 7 7',papers:'M7 3h14v14H7zM3 7v14h14M11 8h6m-6 4h4',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14',search:'M17 10a7 7 0 11-14 0 7 7 0 0114 0M15 15l6 6'}
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>'
-document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.i))
+document.querySelectorAll('i[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const node=(p,t,v)=>{let e=document.createElement(t);e.textContent=v??'';p.append(e);return e}
-const ctx=$('canvas').getContext('2d')
-ctx.beginPath();ctx.arc(802,137,70,0,7);ctx.fillStyle='#edb981';ctx.fill()
-for(let j=0;j<56;j++){
- ctx.beginPath()
- for(let x=0;x<=1100;x+=3){
-  let z=j/55, g=(c,w)=>Math.exp(-(((x-c)/w)**2))
-  let y=374+z*50-(1-z)* (106*g(342,135)+268*g(612,146)+128*g(978,130))-z*(95*g(885,232)+45*g(486,144))+Math.sin(x/42+z*6)*11+Math.sin(x/18+z*5)*4+Math.cos(x/10+z*4)*2
-  ctx.lineTo(x,y)
+// Draw two bundles of fine threads, leaving the wordmark clear.
+const cloth = $('.hero canvas')
+function weave(){
+ const w=cloth.clientWidth, h=cloth.clientHeight
+ if(!w||!h)return
+ const scale=Math.min(devicePixelRatio,3)
+ cloth.width=w*scale;cloth.height=h*scale
+ const c=cloth.getContext('2d')
+ c.scale(scale,scale)
+ const width=w<520?w*.27:Math.max(w*.16,(w-345)/2)
+ for(const side of [0,1]){
+  c.save()
+  if(side){c.translate(w,0);c.scale(-1,1)}
+  const gradient=c.createLinearGradient(0,0,width,0)
+  gradient.addColorStop(0,side?'#fa83b2':'#409dff')
+  gradient.addColorStop(.44,side?'#ac63fa':'#625cf5')
+  gradient.addColorStop(.72,'#9162ff82')
+  gradient.addColorStop(1,'#8d6bff00')
+  c.strokeStyle=gradient
+  for(let i=0;i<68;i++){
+   const t=i/67
+   c.beginPath()
+   c.lineWidth=.68
+   c.globalAlpha=.42+.35*Math.sin(t*Math.PI)
+   for(let x=0;x<=width;x+=1.5){
+    const u=x/width
+    const phase=6.2*u+t*2.5+side*2.6
+    const y=h*(.47+.21*Math.cos(phase)+.1*Math.sin(phase*1.8-t*2.4)+.18*(t-.5))
+    c.lineTo(x,y)
+   }
+   c.stroke()
+  }
+  c.restore()
  }
- let grad=ctx.createLinearGradient(0,0,1100,0)
- ;[[0,0],[.28,.31],[.58,.78],[.85,.9],[1,0]].forEach(([n,a])=>grad.addColorStop(n,'rgba(35,101,77,'+a+')'))
- ctx.strokeStyle=grad;ctx.lineWidth=1.7;ctx.stroke()
 }
+new ResizeObserver(weave).observe(cloth)
 let info={}, chats=JSON.parse(localStorage.getItem('zhiyan.v1')||'[]'), current, waiting=false
 const labels={'paper-reading':'论文精读','literature-review':'文献综述'}
 function save(){try{localStorage.setItem('zhiyan.v1',JSON.stringify(chats))}catch{$('#alert').textContent='本地空间不足，新对话暂未保存。'}}
@@ -70,7 +93,7 @@ function render(){
  $('#home').hidden=!!current
  let area=$('#thread');area.hidden=!current;area.replaceChildren()
  for(let t of current?.turns||[]){
-  let a=node(area,'article');node(a,'div',t.question);node(a,'b','知研')
+  let a=node(area,'article');node(a,'div',t.question);node(a,'b','Loomind')
   if(!t.answer){node(a,'p',t.error||'正在研究，请稍候…');continue}
   let body=node(a,'div');body.innerHTML=t.rendered
   body.querySelectorAll('a').forEach(l=>{l.target='_blank';l.rel='noopener noreferrer'})
