@@ -1,7 +1,9 @@
 """Local research workspace. Run with python web_app.py."""
 import os
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
+from time import monotonic
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -64,7 +66,7 @@ def info():
         error = ""
     except (OSError, ValueError, TypeError, KeyError):
         names, error = [], "无法读取 MCP 配置，请检查 MY_AGENT_MCP_CONFIG。"
-    return dict(model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
+    return dict(instance=instance,model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
                 ready=bool(os.getenv("LLM_API_KEY")), servers=names, error=error,
                 skills={k: v[0] for k, v in catalog().items()})
 
@@ -77,6 +79,7 @@ class Turn(BaseModel):
 class Query(BaseModel):
     question: str = Field(min_length=1, max_length=8000)
     skill: str = ""
+    max_steps: int = Field(default=8, ge=2, le=24)
     history: list[Turn] = Field(default_factory=list, max_length=4)
 
 
@@ -98,7 +101,7 @@ def chat(query: Query):
     if not busy.acquire(blocking=False):
         raise HTTPException(409, "已有研究任务在执行，请稍后再试。")
     try:
-        state = run_agent(question, verbose=False)
+        state = run_agent(question, verbose=False, max_steps=query.max_steps)
     except (Exception, SystemExit) as exc:
         code = getattr(exc, "status_code", None)
         detail = {401: "模型鉴权失败，请检查 LLM_API_KEY。", 402: "模型账户余额不足。",
@@ -112,6 +115,63 @@ def chat(query: Query):
                 tools=[s.action for s in state.steps if s.action != "finish"],
                 sources=list(dict.fromkeys(f.source for f in state.findings if f.source)))
 
+
+
+# A browser may unload while the model is still using tools. Keep one job per
+# client-generated UUID, independent of HTTP request and page lifetimes.
+instance = uuid4().hex
+jobs_lock = Lock()
+jobs = {}
+retention = 24 * 60 * 60
+
+
+def prune_jobs():
+    cutoff = monotonic() - retention
+    for key, (finished, _) in list(jobs.items()):
+        if finished is not None and finished < cutoff:
+            del jobs[key]
+
+
+def finish_job(key, query):
+    try:
+        result = {"state": "done", "result": chat(query)}
+    except HTTPException as exc:
+        result = {"state": "failed", "detail": exc.detail}
+    except Exception:
+        result = {"state": "failed", "detail": "研究结果处理失败，请检查后台日志。"}
+    with jobs_lock:
+        jobs[key] = (monotonic(), result)
+
+
+@app.put("/api/chat/jobs/{key}", status_code=202)
+def start_job(key: UUID, query: Query, generation: str):
+    if generation != instance:
+        raise HTTPException(410, "工作台服务已重启，旧任务无法恢复。请确认后重新发送。")
+    with jobs_lock:
+        prune_jobs()
+        if key in jobs:
+            return jobs[key][1]
+        if busy.locked() or any(t is None for t, _ in jobs.values()):
+            raise HTTPException(409, "已有研究任务在执行，请稍后再试。")
+        pending = {"state": "running"}
+        jobs[key] = (None, pending)
+        try:
+            Thread(target=finish_job, args=(key, query), daemon=True).start()
+        except RuntimeError:
+            del jobs[key]
+            raise HTTPException(503, "无法启动研究任务，请稍后再试。") from None
+        return pending
+
+
+@app.get("/api/chat/jobs/{key}")
+def job_status(key: UUID, generation: str):
+    if generation != instance:
+        raise HTTPException(410, "工作台服务已重启，旧任务无法恢复。请确认后重新发送。")
+    with jobs_lock:
+        prune_jobs()
+        if key not in jobs:
+            raise HTTPException(404, "没有找到研究任务")
+        return jobs[key][1]
 
 if __name__ == "__main__":
     import uvicorn

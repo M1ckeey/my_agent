@@ -85,3 +85,5 @@ dialog::backdrop,#shade{background:#13113352;backdrop-filter:blur(4px)}
 }
 @media(max-width:520px){.hero canvas{height:130px;opacity:.85}.hero h1{font-size:48px}.hero p{font-size:19px}.hero{padding-top:62px}}
 @media(max-height:700px){.hero{padding-block:18px}#cards{margin-bottom:0}footer{padding:12px 0}}
+
+#stepBudget{margin-left:6px;color:#62617b;border-left:1px solid var(--edge);padding-left:6px} @media(max-width:410px){.bar{font-size:12px;gap:2px}.bar select{min-width:0}.bar #send{padding:10px;flex:none}}

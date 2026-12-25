@@ -71,6 +71,8 @@ def run_agent(
         max_steps: 最多走几步（一次模型调用算一步），防止模型绕圈子烧钱。
         verbose: 是否把每一步打到终端。
     """
+    if max_steps < 1:
+        raise ValueError("max_steps 至少为 1")
     state = AgentState(
         task=task,
         messages=[
@@ -100,11 +102,24 @@ def run_agent(
 
         trigger_hooks("BeforeModel", state)
         state.messages[:] = compactor.prepare(state.messages, task)
+        # Reserve the final model call for writing, within the existing budget.
+        final_turn = turn == max_steps
+        messages = state.messages
+        if final_turn:
+            messages = [*messages, {"role": "user", "content": (
+                "这是本轮研究的最后一次回答。停止调用工具，直接回答原始问题。"
+                "基于已有材料给出结论和可核查的来源，标明尚未验证的部分。"
+                "若证据不足，说明缺口，不编造事实、数据或引用。"
+            )}]
         try:
-            message = call_llm(client, model, state.messages, tools, on_text=printer)
+            message = call_llm(client, model, messages, [] if final_turn else tools, on_text=printer)
             state.token_used += message.total_tokens
             reactive_retries = 0
         except Exception as exc:
+            if final_turn and state.steps:
+                if printer:
+                    printer.close()
+                break
             if is_context_length_error(exc) and reactive_retries < 1:
                 if printer:
                     printer.close()
@@ -117,11 +132,13 @@ def run_agent(
         if printer:
             printer.close()
 
+        if final_turn and (message.tool_calls or not (message.content or "").strip()):
+            break
         # 没有 tool_calls = 模型认为信息够了，这条消息本身就是最终答案
         if not message.tool_calls:
             state.final_answer = final_text(message)
             continuation = trigger_hooks("Stop", state)
-            if continuation is not None:
+            if continuation is not None and not final_turn:
                 state.final_answer = None
                 state.messages.append({"role": "user", "content": str(continuation)})
                 continue
@@ -160,10 +177,20 @@ def run_agent(
                 _print_step(step)
         if compact_requested:
             state.messages[:] = compactor.compact_history(state.messages, task)
-    else:
-        # 循环跑满还没 break
-        state.final_answer = f"（达到最大步数 {max_steps}，任务未完成）"
+    if not state.final_answer:
+        # A provider may reject the last request or still emit a tool call.
+        lines = ["模型未能生成最终总结，以下为已有检索材料，尚未核实。"]
         trigger_hooks("Stop", state)
+        for item in state.findings[:8]:
+            lines.append(f"- {item.content[:450]}（来源：{item.source}）")
+        if len(lines) == 1:
+            lines = ["模型未能生成最终总结，暂无可核查的研究材料。"]
+            if state.steps:
+                lines.append("已执行工具：" + "、".join(dict.fromkeys(s.action for s in state.steps)))
+        state.final_answer = "\n\n".join(lines)
+        state.add_step(thought="", action="finish", action_input=state.final_answer)
+        if verbose:
+            print(state.final_answer)
     return state
 
 

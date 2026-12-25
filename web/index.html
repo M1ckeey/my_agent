@@ -9,7 +9,7 @@
 <main><header><button id="menu" aria-label="切换侧栏"><i data-i="panel"></i></button><span id="title">科研工作台</span><button id="model">正在连接</button></header>
 <section id="home"><div class="hero"><canvas aria-hidden="true"></canvas><h1>Loomind</h1><p>Weaving Knowledge into Discovery.</p><small>编织知识，探索未知。</small></div></section>
 <section id="thread" hidden></section>
-<div id="entry"><form><textarea aria-label="研究问题" maxlength="8000" placeholder="输入研究问题，或粘贴论文标题、摘要…" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">自动选择技能</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
+<div id="entry"><form><textarea aria-label="研究问题" maxlength="8000" placeholder="输入研究问题，或粘贴论文标题、摘要…" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">自动选择技能</option></select><select id="stepBudget" aria-label="模型轮数上限" title="主 Agent 模型调用上限，最后一轮用于总结。增加上限可能增加耗时和费用。"><option value="8">最多 8 轮</option><option value="16">最多 16 轮</option><option value="24">最多 24 轮</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
 <div id="cards"></div><div id="alert" role="status"></div></div>
 <footer>Loomind 生成的内容可能有误，请核对原始文献。</footer><section id="lab" hidden>
 <div class="lab-row"><button id="backChat">← 返回对话</button><button id="addRun" class="primary">＋ 新建实验</button></div>
