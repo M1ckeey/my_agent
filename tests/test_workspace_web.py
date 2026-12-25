@@ -15,6 +15,10 @@ class WebTests(unittest.TestCase):
     def test_home(self):
         home = self.client.get("/").text
         self.assertIn("科研工作台", home)
+        for path in ("/","/tasks","/papers","/projects"):
+            html = self.client.get(path).text
+            self.assertIn('href="/#chat">对话</a>', html)
+            self.assertIn('>运行</a>', html)
         self.assertIn("Loomind — Weaving Knowledge into Discovery.", home)
         self.assertIn("编织知识，探索未知。", home)
         self.assertIn("Loomind", self.client.get("/papers").text)

@@ -66,7 +66,7 @@ class ResearchTasksTest(unittest.TestCase):
         self.assertEqual(task["topic"], "VLN")
 
     def test_pause_resume(self):
-        self.assertIn("研究任务中心", self.client.get("/tasks").text)
+        self.assertIn("会话运行", self.client.get("/tasks").text)
         url = "/api/research"
         key = self.client.post(url, json={"topic": "test"}).json()["id"]
         self.assertTrue(self.started.wait(5), tasks.errors)

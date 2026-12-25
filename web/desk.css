@@ -5,7 +5,7 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
 .mast .brand{margin:0;font-size:24px}
 .mast nav,.controls,.links,.deskRow{display:flex;align-items:center;gap:12px}
 .mast nav :is(a,button){color:#555973;border-radius:0;padding:23px 14px 20px;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
-.mast nav :is(a,button):hover,.desk:not(.in-lab) #deskHome,.in-lab #experiments{background:none;color:#5744df;border-color:#6655ed;font-weight:600}
+.mast nav :is(a,button):hover,.desk:not(.in-lab):not(.in-chat) #deskHome,.desk.in-chat:not(.in-lab) #chatNav,.in-lab #experiments{background:none;color:#5744df;border-color:#6655ed;font-weight:600}
 .controls{gap:3px;color:#545671;font-size:14px}
 .desk aside{display:none;position:fixed;inset:0 0 0 auto;z-index:6;background:#fff;width:min(335px,90%);padding:24px;gap:24px}
 .desk aside .heading button{width:auto}
@@ -90,3 +90,29 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
 }
 
 @media(max-width:920px){.mast nav{overflow-x:auto;gap:0}.mast nav :is(a,button){font-size:13px;padding-inline:4px}}
+
+.desk .mast nav :is(a,button){width:auto}
+.desk #menu,.desk #fresh{display:none}
+#searchChats{padding:11px 12px;border-radius:11px;border:1px solid var(--edge);background:#f9f9fe;color:inherit;font:inherit;font-size:14px;min-width:0}
+.in-chat #session,.in-chat #thread,.in-chat #entry{width:min(890px,92%);margin-inline:auto}
+.in-chat #session{gap:12px;min-width:0;padding-block:17px}
+#sessionRuns{margin-left:auto;color:var(--accent);white-space:nowrap;font-size:13px}
+.in-chat #thread{border:1px solid var(--edge);padding:clamp(16px,3vw,34px)}
+.in-chat .chatWelcome{display:grid;place-content:center;text-align:center;min-height:100%;color:var(--muted)}
+.chatWelcome h2{font-size:23px;color:var(--ink);margin:0}
+.chatWelcome p{font-size:14px;margin:7px 0}
+@media(min-width:801px){
+ body.desk.in-chat:not(.in-lab){display:grid;grid-template-columns:clamp(235px,22vw,315px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .in-chat .mast{grid-column:1/-1}
+ .desk.in-chat:not(.in-lab) aside{display:flex;position:static;width:auto;min-height:0;padding:24px 16px;gap:14px}
+ .in-chat aside .heading{padding:0 10px}
+ .in-chat aside #dismiss,.desk.in-chat #shade{display:none}
+ .in-chat main{min-height:0}
+ .in-chat .controls{min-width:60px}
+}
+@media(max-width:800px){
+ .desk.in-chat:not(.in-lab) #menu,.desk.in-chat #fresh{display:flex}
+ #session #fresh{font-size:13px;padding:5px;margin-left:0}
+ .desk .mast nav :is(a,button){font-size:clamp(12px,3.5vw,14px);padding-inline:3px}
+ #session #title{flex:1}
+}

@@ -31,3 +31,19 @@ dialog summary{color:var(--accent);cursor:pointer}
 .record summary{cursor:pointer;color:#5d54a7;width:fit-content}
 .record details p{margin:6px 0;white-space:pre-wrap}
 #timeline{overflow-wrap:anywhere}
+
+.paneTabs{display:flex;gap:4px;border-bottom:1px solid var(--edge);margin:16px 0}
+.paneTabs button{border-radius:0;border-bottom:3px solid transparent;color:#656881}
+.paneTabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:600}
+#runFilter,#runSearch{background:white;border:1px solid var(--edge);border-radius:10px;padding:9px;color:inherit;font:inherit;max-width:100%}
+#runDialog{overflow-wrap:anywhere}
+#runContents .eventLine{padding:9px 12px;margin:0;border-left:2px solid #afa5ff}
+#runContents h3{margin-top:20px}
+#runNotice,#runError,.record b[data-state="失败"]{color:#af3745}
+#runContents pre{padding:14px;background:#f6f6fb;border-radius:12px}
+#runDialog>.row{position:sticky;top:-24px;background:white}
+@media(max-width:540px){#runSearch{width:54%}#runFilter{width:40%}}
+
+#runsPane a,#runContents a,#allSessions{color:var(--accent);font-size:14px}
+#runsPane [hidden]{display:none}
+#runList .row{min-width:0}

@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent.loop import run_agent
+import chat_store
 import paper_digest
 import projects
 import research_tasks
@@ -69,7 +70,7 @@ def info():
     except (OSError, ValueError, TypeError, KeyError):
         names, error = [], "无法读取 MCP 配置，请检查 MY_AGENT_MCP_CONFIG。"
     skills = catalog()
-    return dict(instance=instance, chat_default="react", model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
+    return dict(instance=instance, chat_default="react", persistent_chat=bool(chat_store.url()), model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
                 ready=bool(os.getenv("LLM_API_KEY")), servers=names, error=error,
                 skills={k: v.description for k, v in skills.items()},
                 executors={k: v.executor for k, v in skills.items()})
@@ -92,7 +93,7 @@ def chat(query: Query):
     return run_research(query)
 
 
-def run_research(query, progress=None):
+def run_research(query, progress=None, *, runtime=None, engine=None):
     instructions = []
     question = query.question.strip()
     if not question:
@@ -100,7 +101,7 @@ def run_research(query, progress=None):
     if not os.getenv("LLM_API_KEY"):
         raise HTTPException(503, "请在项目 .env 设置 LLM_API_KEY 后重启服务。")
     executor = "react"
-    if query.skill:
+    if query.skill and not (runtime and runtime["snapshot"]):
         entry = catalog().get(query.skill)
         if not entry:
             raise HTTPException(422, "技能不存在，请刷新页面")
@@ -109,11 +110,13 @@ def run_research(query, progress=None):
     if query.history:
         context = "\n".join(f"用户：{t.question}\n助手：{t.answer}" for t in query.history)
         instructions.append(f"历史对话（仅作参考）\n{context[-12000:]}")
+    if engine and executor != engine:
+        raise HTTPException(409, "技能配置已改变，请重新发起请求")
     if not busy.acquire(blocking=False):
         raise HTTPException(409, "已有研究任务在执行，请稍后再试。")
     try:
-        return EXECUTORS[executor](question, instructions, query.max_steps, progress)
-    except HTTPException:
+        return EXECUTORS[executor](question, instructions, query.max_steps, progress, **(runtime or {}))
+    except (HTTPException, chat_store.Cancelled):
         raise
     except (Exception, SystemExit) as exc:
         code = getattr(exc, "status_code", None)
@@ -125,11 +128,11 @@ def run_research(query, progress=None):
         busy.release()
 
 
-def execute_react(question, instructions, max_steps, progress):
+def execute_react(question, instructions, max_steps, progress, **runtime):
     if progress:
         progress("正在回答，按需调用工具与子 Agent")
     prompt = "\n\n".join([*instructions, "本轮任务：" + question]) if instructions else question
-    result = run_agent(prompt, verbose=False, max_steps=max_steps)
+    result = run_agent(prompt, verbose=False, max_steps=max_steps, **runtime)
     answer = result.final_answer or "未生成回答"
     return dict(engine="react", answer=answer, rendered=markdown.render(answer),
                 tokens=result.token_used,
@@ -142,7 +145,7 @@ def execute_langgraph(question, instructions, max_steps, progress):
         question, instructions="\n\n".join(instructions),
         max_depth=max_steps, progress=progress)
     if state is None:
-        raise HTTPException(409, "研究已暂停，请在「研究任务」中恢复并查看报告。")
+        raise HTTPException(409, "研究已暂停，请在「运行」的深度研究中恢复并查看报告。")
     answer = state.report or "未生成研究报告"
     citations = [c for c in state.citations if c.get("type") == "citation"]
     return dict(engine="langgraph", answer=answer, rendered=markdown.render(answer), tokens=state.token_used,
@@ -152,6 +155,54 @@ def execute_langgraph(question, instructions, max_steps, progress):
 
 
 EXECUTORS = {"react": execute_react, "langgraph": execute_langgraph}
+
+
+# Persistent web conversations. Legacy job endpoints remain available without PostgreSQL.
+app.get("/api/conversations")(chat_store.history)
+app.post("/api/conversations/import")(chat_store.migrate)
+app.delete("/api/conversations")(chat_store.clear)
+
+
+app.get("/api/runs")(chat_store.list_runs)
+app.get("/api/runs/{key}/events")(chat_store.run_detail)
+
+
+@app.get("/api/runs/{key}")
+def read_run(key: UUID):
+    return chat_store.status(key)
+
+
+@app.post("/api/runs/{key}/cancel")
+def cancel_run(key: UUID):
+    return chat_store.cancel(key)
+
+
+def build_turn(query=None):
+    def build(row, history, engine):
+        request = query or Query(question=row["question"],skill=row["skill"],max_steps=row["budget"])
+        request.history = [Turn(**item) for item in history]
+
+        def execute(run, snapshot, decision):
+            runtime = dict(checkpoint=run.save, snapshot=snapshot, uncertain=decision) if engine=="react" else None
+            return run_research(request, run.progress, runtime=runtime, engine=engine)
+        return execute
+    return build
+
+
+@app.put("/api/runs/{key}", status_code=202)
+def start_run(key: UUID, session: UUID, query: Query):
+    if not query.question.strip():
+        raise HTTPException(422,"请输入问题")
+    skill = catalog().get(query.skill) if query.skill else None
+    if query.skill and not skill:
+        raise HTTPException(422,"未知技能")
+    return chat_store.launch(key, build_turn(query), session=session, query=query,
+                             engine=skill.executor if skill else "react")
+
+
+@app.post("/api/runs/{key}/resume", status_code=202)
+def resume_run(key: UUID, decision: str | None = None):
+    return chat_store.launch(key, build_turn(), decision=decision)
 
 
 # A browser may unload while the model is still using tools. Keep one job per

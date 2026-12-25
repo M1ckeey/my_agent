@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>研究任务中心 · Loomind</title><link rel="icon" href="/static/mark.svg">
+<title>运行 · Loomind</title><link rel="icon" href="/static/mark.svg">
 <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/desk.css">
 <link rel="stylesheet" href="/static/tasks.css"><script defer src="/static/tasks.js"></script></head>
 <body class="desk subpage">
@@ -8,7 +8,8 @@
   <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loomind</a>
   <nav aria-label="工作台导航">
     <a href="/">工作台</a>
-    <a href="/tasks" aria-current="page">研究任务</a>
+    <a id="chatNav" href="/#chat">对话</a>
+    <a href="/tasks" aria-current="page">运行</a>
     <a href="/projects">科研项目</a>
     <a href="/papers">论文日报</a>
     <a href="/?lab">实验记录</a>
@@ -16,7 +17,12 @@
   <button id="refresh">刷新进度 ↻</button>
 </div>
 <main><div class="wrap">
-  <div class="row"><h1>研究任务中心</h1><span id="store"></span></div>
+  <div class="row"><h1>运行</h1><span id="store"></span></div>
+  <div class="paneTabs" aria-label="任务类型">
+    <button id="runsTab" aria-pressed="true">会话运行</button>
+    <button id="researchTab" aria-pressed="false">深度研究</button>
+  </div>
+  <div id="researchPane" hidden>
   <form><label for="topic">新研究 · 深度研究技能</label>
     <textarea id="topic" required maxlength="8000" rows="2" placeholder="例如，近一年 VLN 论文如何评估长程导航能力？"></textarea>
     <div class="row"><span>使用已配置的模型。暂停将在当前节点保存后生效。</span><button class="primary">开始深度研究</button></div>
@@ -26,10 +32,31 @@
     <select aria-label="按状态筛选"><option value="">全部状态</option><option>运行中</option><option>可继续</option><option>已完成</option><option>异常</option></select>
   </div>
   <div id="list">正在读取检查点…</div>
+  </div>
+  <div id="runsPane">
+    <button id="allSessions" hidden>← 全部会话</button>
+    <div class="row"><h2 id="runCount">运行记录</h2>
+      <div class="row">
+        <input type="search" id="runSearch" aria-label="搜索运行记录" placeholder="搜索问题或 Run ID">
+        <select id="runFilter" aria-label="按运行状态筛选">
+          <option value="">全部运行</option><option value="running">运行中</option>
+          <option value="resume">可恢复</option><option value="failed">失败</option>
+          <option value="cancelled">已取消</option><option value="interrupted">已中断</option>
+          <option value="done">已完成</option>
+        </select>
+      </div>
+    </div>
+    <p role="alert" id="runError"></p>
+    <div id="runList">正在读取运行记录…</div>
+  </div>
 </div></main>
 <dialog><div class="row"><h2>检查点历史</h2><button id="close">关闭 ×</button></div>
   <h3 id="title"></h3><details hidden><summary>查看最新报告</summary><pre></pre></details>
   <p>时间倒序 · 继续研究时从最新检查点开始</p>
   <div id="timeline"></div><button id="more" hidden>查看更早记录</button>
+</dialog>
+<dialog id="runDialog" aria-label="运行详情">
+  <div class="row"><h2>运行详情</h2><button id="runClose">关闭 ×</button></div>
+  <p id="runNotice" role="alert"></p><div id="runContents"></div>
 </dialog>
 </body></html>

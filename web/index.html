@@ -4,8 +4,9 @@
 <div class="mast">
   <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loomind</a>
   <nav aria-label="工作台导航">
-    <button id="deskHome" class="active">工作台</button>
-    <a href="/tasks">研究任务</a>
+    <a id="deskHome" href="/">工作台</a>
+    <a id="chatNav" href="/#chat">对话</a>
+    <a href="/tasks">运行</a>
     <a id="projectNav" href="/projects">科研项目</a>
     <a id="daily" href="/papers">论文日报</a>
     <button id="experiments">实验记录</button>
@@ -20,10 +21,10 @@
 <aside aria-label="历史对话">
   <div class="heading">历史对话<button id="dismiss" aria-label="收起历史">✕</button></div>
   <button id="new"><i data-i="plus"></i>新建对话</button>
-  <div id="history"></div>
+  <input id="searchChats" type="search" placeholder="搜索历史对话" aria-label="搜索历史对话"><div id="history"></div>
 </aside><div id="shade"></div>
 <main>
-<header id="session"><button id="returnHome">← 工作台</button><span id="title">科研工作台</span><button id="fresh">＋ 新对话</button></header>
+<header id="session"><span id="title">科研工作台</span><a id="sessionRuns" hidden>运行记录 ↗</a><button id="fresh">＋ 新对话</button></header>
 <section id="home">
   <div class="hero">
     <canvas aria-hidden="true"></canvas>

@@ -17,6 +17,7 @@ tool_calls」判断该继续还是该收尾。
 from __future__ import annotations
 
 import os
+from dataclasses import asdict
 
 from prompts import MAIN_SYSTEM
 from tools import run_tool, to_openai_tools
@@ -24,7 +25,8 @@ from tools import run_tool, to_openai_tools
 from .llm import assistant_message, call_llm, final_text, get_client
 from .compactor import ConversationCompactor, is_context_length_error
 from .hooks import install_default_hooks, trigger_hooks
-from .state import AgentState, Step
+from .state import AgentState, Step, ResearchFinding
+from .llm import ToolCall, FunctionCall
 
 # 提示词在 prompts.py（项目根目录）。放那儿是因为这个文件 import 了 tools，
 # 而 tools/ 又要 import 提示词——根目录是唯一不参与这圈依赖的地方。
@@ -63,6 +65,9 @@ def run_agent(
     max_steps: int = 8,
     verbose: bool = True,
     model: str | None = None,
+    checkpoint=None,
+    snapshot=None,
+    uncertain=None,
 ) -> AgentState:
     """跑一轮 ReAct，返回结束时的状态。
 
@@ -81,7 +86,20 @@ def run_agent(
         ],
     )
     install_default_hooks()
-    trigger_hooks("UserPromptSubmit", task)
+    if snapshot:
+        if snapshot.get("version") != 1:
+            raise ValueError("不支持的对话检查点版本")
+        data = snapshot["state"]
+        state = AgentState(**{**data,
+            "steps": [Step(**s) for s in data["steps"]],
+            "findings": [ResearchFinding(**r) for r in data["findings"]]})
+        task = state.task
+        max_steps = snapshot["max_steps"]
+        model = snapshot["model"]
+        if state.final_answer:
+            return state
+    else:
+        trigger_hooks("UserPromptSubmit", task)
 
     client = get_client()
     model = model or os.getenv("LLM_MODEL", "deepseek-v4-flash")
@@ -89,19 +107,67 @@ def run_agent(
     compactor = ConversationCompactor(
         summary_builder=ConversationCompactor.llm_summary_builder(model),
     )
-    reactive_retries = 0
+    reactive_retries = snapshot["retries"] if snapshot else 0
+    first = snapshot["turn"] if snapshot else 1
+
+    def save(phase, turn, pending=(), thought="", compact=False):
+        if checkpoint:
+            checkpoint(dict(version=1, phase=phase, turn=turn, model=model,
+                            max_steps=max_steps, retries=reactive_retries,
+                            state=asdict(state), pending=[asdict(c) for c in pending],
+                            thought=thought, compact=compact))
+
+    def apply_calls(calls, thought, turn, compact=False, ambiguous=False, replay=False):
+        for index, call in enumerate(calls):
+            remaining = calls[index:]
+            if not replay and index == 0:
+                save("pending", turn, remaining, thought, compact)
+            blocked = trigger_hooks("PreToolUse", state, call)
+            if ambiguous:
+                if uncertain not in ("skip", "retry"):
+                    raise ValueError("上次工具执行结果未知，请确认后继续")
+                if uncertain == "skip":
+                    blocked = "上次调用的结果未知，用户选择跳过。请勿重新执行此操作。"
+                ambiguous = False
+            if blocked is not None:
+                observation = str(blocked)
+            else:
+                save("inflight", turn, remaining, thought, compact)
+                observation = run_tool(call.function.name, call.function.arguments)
+            state.messages.append({"role":"tool", "tool_call_id":call.id, "content":observation})
+            compact = compact or call.function.name == "compact"
+            if blocked is None:
+                trigger_hooks("PostToolUse", state, call, observation)
+            step = state.add_step(thought=thought, action=call.function.name,
+                                  action_input=call.function.arguments or "", observation=observation)
+            if verbose:
+                _print_step(step)
+            if remaining[1:]:
+                save("tool_complete", turn, remaining[1:], thought, compact)
+        save("after_tools", turn + 1, compact=compact)
+        if compact:
+            state.messages[:] = compactor.compact_history(state.messages, task)
+
+    if snapshot and snapshot["pending"]:
+        calls = [ToolCall(c["id"], FunctionCall(**c["function"])) for c in snapshot["pending"]]
+        apply_calls(calls, snapshot["thought"], first, snapshot["compact"], snapshot["phase"] == "inflight", replay=True)
+        first += 1
+    elif snapshot and snapshot["compact"]:
+        state.messages[:] = compactor.compact_history(state.messages, task)
+
 
     # turn 数的是**模型调用次数**，和 max_steps 对齐；而 step.index 数的是
     # 工具执行次数（一轮返回 3 个并行 tool_call 就是 3 个 step），两者会分叉。
-    for turn in range(1, max_steps + 1):
+    for turn in range(first, max_steps + 1):
         # 表头要先打，再流式——不然模型吐出来的文字会冒在 "── step N ──" 上面，
         # 看着像是属于上一步的。
         printer = _LivePrinter() if verbose else None
         if verbose:
             print(f"\n── step {turn} ──")
 
-        trigger_hooks("BeforeModel", state)
-        state.messages[:] = compactor.prepare(state.messages, task)
+        if not (snapshot and snapshot["phase"] == "before_model" and turn == first):
+            trigger_hooks("BeforeModel", state)
+            state.messages[:] = compactor.prepare(state.messages, task)
         # Reserve the final model call for writing, within the existing budget.
         final_turn = turn == max_steps
         messages = state.messages
@@ -111,16 +177,17 @@ def run_agent(
                 "基于已有材料给出结论和可核查的来源，标明尚未验证的部分。"
                 "若证据不足，说明缺口，不编造事实、数据或引用。"
             )}]
+        save("before_model", turn)
         try:
             message = call_llm(client, model, messages, [] if final_turn else tools, on_text=printer)
             state.token_used += message.total_tokens
             reactive_retries = 0
         except Exception as exc:
-            if final_turn and state.steps:
+            if final_turn and state.steps and not checkpoint:
                 if printer:
                     printer.close()
                 break
-            if is_context_length_error(exc) and reactive_retries < 1:
+            if not final_turn and is_context_length_error(exc) and reactive_retries < 1:
                 if printer:
                     printer.close()
                 state.messages[:] = compactor.reactive_compact(state.messages, task)
@@ -132,7 +199,11 @@ def run_agent(
         if printer:
             printer.close()
 
+        if checkpoint and not message.tool_calls and not (message.content or "").strip():
+            raise RuntimeError("模型返回空回答")
         if final_turn and (message.tool_calls or not (message.content or "").strip()):
+            if checkpoint:
+                raise RuntimeError("模型未返回最终回答")
             break
         # 没有 tool_calls = 模型认为信息够了，这条消息本身就是最终答案
         if not message.tool_calls:
@@ -152,31 +223,7 @@ def run_agent(
         # 模型一轮可能返回多个 tool_call（并行调用），逐个执行、逐个回填，
         # 每个 tool_call_id 都必须有且只有一条对应的 tool 消息
         thought = (message.content or "").strip()
-        compact_requested = False
-        for call in message.tool_calls:
-            blocked = trigger_hooks("PreToolUse", state, call)
-            if blocked is not None:
-                observation = str(blocked)
-            else:
-                observation = run_tool(call.function.name, call.function.arguments)
-            state.messages.append({
-                "role": "tool",
-                "tool_call_id": call.id,
-                "content": observation,
-            })
-            compact_requested = compact_requested or call.function.name == "compact"
-            if blocked is None:
-                trigger_hooks("PostToolUse", state, call, observation)
-            step = state.add_step(
-                thought=thought,
-                action=call.function.name,
-                action_input=call.function.arguments or "",
-                observation=observation,
-            )
-            if verbose:
-                _print_step(step)
-        if compact_requested:
-            state.messages[:] = compactor.compact_history(state.messages, task)
+        apply_calls(message.tool_calls, thought, turn)
     if not state.final_answer:
         # A provider may reject the last request or still emit a tool call.
         lines = ["模型未能生成最终总结，以下为已有检索材料，尚未核实。"]
@@ -191,6 +238,7 @@ def run_agent(
         state.add_step(thought="", action="finish", action_input=state.final_answer)
         if verbose:
             print(state.final_answer)
+    save("completed", turn)
     return state
 
 

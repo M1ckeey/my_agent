@@ -5,12 +5,6 @@ const drawer=open=>{
 $('#menu').onclick=()=>drawer(true)
 $('#shade').onclick=$('#dismiss').onclick=()=>drawer(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
-$('#returnHome').onclick=$('#fresh').onclick=$('#deskHome').onclick=()=>{
- if(document.body.classList.contains('in-lab'))$('#backChat').click()
- if(current)openChat()
- drawer(false)
- $('main').scrollTop=0
-}
 $('#experiments').addEventListener('click',()=>{$('main').scrollTop=0})
 async function localData(path){
  const r=await fetch(path)
