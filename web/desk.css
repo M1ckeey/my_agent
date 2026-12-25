@@ -30,12 +30,7 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
 #home:not([hidden])~#entry{width:100%;margin:0}
 .desk #entry form{border-radius:18px;box-shadow:0 6px 20px #30297407;padding:19px 18px 14px}
 .desk #entry textarea{height:80px}
-.desk #cards{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
-.desk #cards button{display:flex;flex-direction:row;padding:8px 11px;gap:8px;font-size:13px;border-radius:10px}
-.desk #cards button i{display:flex;width:17px;height:17px;padding:0;background:transparent}
-.desk #cards button svg{width:17px;height:17px}
-.desk #cards small{display:none}
-.links{gap:10px;font-size:13px;margin-bottom:18px}
+.links{gap:10px;font-size:13px;margin:12px 0 18px}
 .links button{gap:7px;color:#616681;padding:6px}
 .links i,.links svg{width:16px;height:16px}
 .desk #alert:empty{display:none}
@@ -67,12 +62,9 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  .mast nav :is(a,button){font-size:14px;padding:12px 7px}
  .mast .brand{font-size:21px}
  .desk:not(.in-lab):has(#home:not([hidden])) main{grid-template-columns:minmax(0,1fr);padding:16px 4%}
- .desk #cards button{padding:8px;gap:5px;font-size:12px}
- .desk #cards{gap:5px}
 }
 @media(max-width:530px){
  .desk #entry form{padding:13px}
- .desk #cards{justify-content:space-between}
  .controls button{padding:7px}
 }
 .subpage .mast nav a[aria-current]{color:var(--accent);font-weight:600;border-color:var(--accent)}

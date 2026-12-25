@@ -45,6 +45,26 @@ class ResearchTasksTest(unittest.TestCase):
             time.sleep(.02)
         self.fail("worker did not stop")
 
+    def test_workspace_graph(self):
+        self.release.set()
+        response = self.client.post("/api/chat", json={
+            "question": "VLN", "skill": "deep-research", "max_steps": 2,
+            "history": [{"question": "prior", "answer": "context"}]})
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual(result["answer"], "test report")
+        self.assertEqual(result["depth"], 2)
+        self.assertEqual(self.calls, ["one", "two"])
+        self.save.assert_called_once()
+        state = self.save.call_args.args[1]
+        self.assertEqual(state.max_depth, 2)
+        self.assertIn("评审证据", state.user_instructions)
+        self.assertIn("context", state.user_instructions)
+        self.assertEqual(state.status, "done")
+        task = self.client.get("/api/research").json()["tasks"][0]
+        self.assertEqual(task["id"], result["thread_id"])
+        self.assertEqual(task["topic"], "VLN")
+
     def test_pause_resume(self):
         self.assertIn("研究任务中心", self.client.get("/tasks").text)
         url = "/api/research"

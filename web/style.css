@@ -44,18 +44,10 @@ textarea::placeholder{color:#9395a9}
 .bar span{margin-left:auto;font-size:12px;color:#85889c}
 select{max-width:50%}
 #send{border-radius:14px;margin-left:11px;padding:12px}
-#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 32px}
-#cards button{position:relative;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;border:1px solid var(--edge);background:#ffffffc9;padding:20px 16px;border-radius:16px;text-align:left;font-size:14px}
-#cards button:hover{border-color:#c7c0f8;transform:translateY(-2px);box-shadow:0 6px 25px #5352bd12}
-#cards i{grid-row:span 2;color:#6350df;background:#efebff;width:38px;height:38px;padding:9px;border-radius:12px}
-#cards button:nth-child(2) i{background:#e4f3ff;color:#2d7ed0}
-#cards button:last-child i{background:#ffecf1;color:#ca537d}
-#cards small{font-size:12px}
 small,footer{font-size:13px;color:var(--muted)}
 footer{text-align:center;margin-top:auto;padding:24px 0;font-size:12px}
 #alert{color:#af3d4d;padding:7px 0}
 #thread{flex:1;overflow:auto;line-height:1.85;overflow-wrap:anywhere;padding:16px 6px;min-height:180px}
-#thread:not([hidden])~#entry #cards{display:none}
 #thread:not([hidden])~#entry textarea{height:50px}
 #thread:not([hidden])~footer{margin:0;padding:8px}
 article{margin-bottom:30px}
@@ -74,16 +66,15 @@ dialog::backdrop,#shade{background:#13113352;backdrop-filter:blur(4px)}
 #details button{border:1px solid var(--edge);margin:12px 0;display:block;text-align:left;width:100%}
 #details button:hover{color:var(--accent)}
 .toggle aside{display:none}
-@media(max-width:1000px){#cards button{display:flex;flex-direction:column;text-align:center;padding:15px 8px}}
 @media(max-width:800px){
  aside{display:none;position:fixed;inset:0 auto 0 0;z-index:4}
  .toggle aside{display:flex}.toggle #shade{position:fixed;inset:0;z-index:3}
 
- #cards{gap:8px;margin:16px 0}#cards small,.bar span{display:none}
+ .bar span{display:none}
  #send{margin-left:auto}form{padding:16px}
  #model{max-width:48%;overflow:hidden}header{gap:4px}section,#entry{width:92%}
 }
 
-@media(max-height:700px){#cards{margin-bottom:0}footer{padding:12px 0}}
+@media(max-height:700px){footer{padding:12px 0}}
 
 #stepBudget{margin-left:6px;color:#62617b;border-left:1px solid var(--edge);padding-left:6px} @media(max-width:410px){.bar{font-size:12px;gap:2px}.bar select{min-width:0}.bar #send{padding:10px;flex:none}}

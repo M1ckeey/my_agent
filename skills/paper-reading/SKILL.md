@@ -1,5 +1,6 @@
 ---
 name: paper-reading
+executor: react
 description: 精读单篇论文、核对实验结论与制定复现计划
 ---
 1. 用 read_file 分段阅读用户指定的项目内文本或用 rag_search 定位段落。仅有标题时先确认论文版本。若只有摘要，明确限制。

@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from tools.research import DEEP_RESEARCH, catalog
 from agent.langgraph.checkpoint import memory_checkpointer, open_checkpointer
 from agent.langgraph.lg_builder import create_graph
 from agent.langgraph.main import _save_report
@@ -120,16 +121,45 @@ def history(key: str, before: str | None = None):
         ], before=items[29].config["configurable"]["checkpoint_id"] if len(items)>30 else None)
 
 
-def work(key, topic, pause, resume):
+def execute(key, topic, pause, resume=False, *, instructions="", max_depth=None, progress=None):
+    with storage(key) as saver:
+        graph = create_graph(checkpointer=saver, interrupt_after=nodes, verbose=False)
+        if progress:
+            progress("规划研究问题")
+        if resume:
+            state = graph.resume(key)
+        else:
+            state = graph.run(topic, thread_id=key, user_instructions=instructions, max_depth=max_depth)
+        labels = {"research":"检索研究证据", "critic":"评估证据", "revise":"补充研究计划",
+                  "write":"撰写报告", "validate":"校验引用"}
+        while pending := graph.get_state(key)[1]:
+            if pause.is_set():
+                return None
+            if progress:
+                progress(f"{labels.get(pending[0], pending[0])} · 已执行 {state.depth} 次查询")
+            state = graph.resume(key)
+        _save_report(state.topic, state)
+        return state
+
+
+def run_workspace(topic, *, instructions, max_depth, progress=None):
+    key, pause = uuid4().hex, Event()
+    with guard:
+        active[key] = (topic, pause)
     try:
-        with storage(key) as saver:
-            graph = create_graph(checkpointer=saver, interrupt_after=nodes, verbose=False)
-            state = graph.resume(key) if resume else graph.run(topic, thread_id=key)
-            while graph.get_state(key)[1]:
-                if pause.is_set():
-                    return
-                state = graph.resume(key)
-            _save_report(state.topic, state)
+        return execute(key, topic, pause, instructions=instructions, max_depth=max_depth, progress=progress)
+    except (Exception, SystemExit) as exc:
+        with guard:
+            errors[key] = (topic, f"研究失败（{type(exc).__name__}），请检查研究任务详情。")
+        raise
+    finally:
+        with guard:
+            active.pop(key, None)
+
+
+def work(key, topic, pause, resume, instructions):
+    try:
+        execute(key, topic, pause, resume, instructions=instructions)
     except (Exception, SystemExit) as exc:
         with guard:
             errors[key] = (topic, f"执行失败（{type(exc).__name__}），请检查模型、数据库或线程占用情况。")
@@ -141,13 +171,17 @@ def work(key, topic, pause, resume):
 def launch(key, topic, resume=False):
     if not os.getenv("LLM_API_KEY"):
         raise HTTPException(503, "请配置 LLM_API_KEY 并重启服务。")
+    entry = catalog().get(DEEP_RESEARCH)
+    if not resume and (not entry or entry.executor != "langgraph"):
+        raise HTTPException(503, "深度研究技能不可用")
+    instructions = entry.instructions if not resume else ""
     with guard:
         if key in active:
             raise HTTPException(409, "该任务正在执行")
         pause = Event()
         active[key] = (topic, pause)
         errors.pop(key, None)
-    Thread(target=work, args=(key, topic, pause, resume), daemon=True).start()
+    Thread(target=work, args=(key, topic, pause, resume, instructions), daemon=True).start()
     return {"id": key}
 
 

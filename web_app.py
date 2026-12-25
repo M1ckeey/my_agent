@@ -68,9 +68,11 @@ def info():
         error = ""
     except (OSError, ValueError, TypeError, KeyError):
         names, error = [], "无法读取 MCP 配置，请检查 MY_AGENT_MCP_CONFIG。"
-    return dict(instance=instance,model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
+    skills = catalog()
+    return dict(instance=instance, chat_default="react", model=os.getenv("LLM_MODEL") or "deepseek-v4-flash",
                 ready=bool(os.getenv("LLM_API_KEY")), servers=names, error=error,
-                skills={k: v[0] for k, v in catalog().items()})
+                skills={k: v.description for k, v in skills.items()},
+                executors={k: v.executor for k, v in skills.items()})
 
 
 class Turn(BaseModel):
@@ -87,23 +89,32 @@ class Query(BaseModel):
 
 @app.post("/api/chat")
 def chat(query: Query):
+    return run_research(query)
+
+
+def run_research(query, progress=None):
+    instructions = []
     question = query.question.strip()
     if not question:
         raise HTTPException(422, "请输入研究问题")
     if not os.getenv("LLM_API_KEY"):
         raise HTTPException(503, "请在项目 .env 设置 LLM_API_KEY 后重启服务。")
+    executor = "react"
     if query.skill:
         entry = catalog().get(query.skill)
         if not entry:
             raise HTTPException(422, "技能不存在，请刷新页面")
-        question = f"请采用以下科研流程：\n{entry[1]}\n用户问题：{question}"
+        executor = entry.executor
+        instructions.append(f"请采用以下科研流程：\n{entry.instructions}")
     if query.history:
         context = "\n".join(f"用户：{t.question}\n助手：{t.answer}" for t in query.history)
-        question = f"历史对话（仅作参考）\n{context[-12000:]}\n本轮任务：{question}"
+        instructions.append(f"历史对话（仅作参考）\n{context[-12000:]}")
     if not busy.acquire(blocking=False):
         raise HTTPException(409, "已有研究任务在执行，请稍后再试。")
     try:
-        state = run_agent(question, verbose=False, max_steps=query.max_steps)
+        return EXECUTORS[executor](question, instructions, query.max_steps, progress)
+    except HTTPException:
+        raise
     except (Exception, SystemExit) as exc:
         code = getattr(exc, "status_code", None)
         detail = {401: "模型鉴权失败，请检查 LLM_API_KEY。", 402: "模型账户余额不足。",
@@ -112,11 +123,35 @@ def chat(query: Query):
         raise HTTPException(502, detail) from exc
     finally:
         busy.release()
-    answer = state.final_answer or "未生成回答"
-    return dict(answer=answer, rendered=markdown.render(answer), tokens=state.token_used,
-                tools=[s.action for s in state.steps if s.action != "finish"],
-                sources=list(dict.fromkeys(f.source for f in state.findings if f.source)))
 
+
+def execute_react(question, instructions, max_steps, progress):
+    if progress:
+        progress("正在回答，按需调用工具与子 Agent")
+    prompt = "\n\n".join([*instructions, "本轮任务：" + question]) if instructions else question
+    result = run_agent(prompt, verbose=False, max_steps=max_steps)
+    answer = result.final_answer or "未生成回答"
+    return dict(engine="react", answer=answer, rendered=markdown.render(answer),
+                tokens=result.token_used,
+                tools=[s.action for s in result.steps if s.action != "finish"],
+                sources=list(dict.fromkeys(f.source for f in result.findings if f.source)))
+
+
+def execute_langgraph(question, instructions, max_steps, progress):
+    state = research_tasks.run_workspace(
+        question, instructions="\n\n".join(instructions),
+        max_depth=max_steps, progress=progress)
+    if state is None:
+        raise HTTPException(409, "研究已暂停，请在「研究任务」中恢复并查看报告。")
+    answer = state.report or "未生成研究报告"
+    citations = [c for c in state.citations if c.get("type") == "citation"]
+    return dict(engine="langgraph", answer=answer, rendered=markdown.render(answer), tokens=state.token_used,
+                tools=[], depth=state.depth, thread_id=state.thread_id,
+                verified=sum(bool(c.get("exists")) for c in citations), citations=len(citations),
+                sources=list(dict.fromkeys(c["source"] for c in citations if c.get("source"))))
+
+
+EXECUTORS = {"react": execute_react, "langgraph": execute_langgraph}
 
 
 # A browser may unload while the model is still using tools. Keep one job per
@@ -135,8 +170,11 @@ def prune_jobs():
 
 
 def finish_job(key, query):
+    def progress(label):
+        with jobs_lock:
+            jobs[key] = (None, {"state": "running", "progress": label})
     try:
-        result = {"state": "done", "result": chat(query)}
+        result = {"state": "done", "result": run_research(query, progress)}
     except HTTPException as exc:
         result = {"state": "failed", "detail": exc.detail}
     except Exception:

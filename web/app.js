@@ -40,17 +40,19 @@ function weave(){
 }
 new ResizeObserver(weave).observe(cloth)
 let info={}, chats=JSON.parse(localStorage.getItem('zhiyan.v1')||'[]'), current, waiting=false
-const labels={'paper-reading':'论文精读','literature-review':'文献综述'}
+const labels={'deep-research':'深度研究','paper-reading':'论文精读','literature-review':'文献综述'}
 function save(){try{localStorage.setItem('zhiyan.v1',JSON.stringify(chats));return true}catch{$('#alert').textContent='本地空间不足，新对话暂未保存。'}}
-function pick(id,text=''){
- skill.value=id;box.value=text;box.focus()
+const isGraph=id=>info.executors?.[id]==='langgraph'
+const skillLabel=id=>(labels[id]||id)
+function updateBudget(){
+ const deep=isGraph(skill.value), budget=$('#stepBudget')
+ budget.title=deep?'限制研究图的查询次数，每次查询可能调用模型多次。':'限制主 Agent 的模型调用次数。'
+ budget.setAttribute('aria-label',deep?'研究查询上限':'执行步数上限')
+ for(const option of budget.options)option.textContent='最多 '+option.value+(deep?' 次查询':' 步')
 }
-for(const [i,title,desc,id,text] of [
- ['papers','文献综述','梳理领域进展与研究空白','literature-review','请围绕以下主题检索论文，按技术路线对比并给出来源：'],
- ['book','论文精读','拆解方法、实验与局限','paper-reading','请分析这篇论文的核心贡献、实验设计和局限：'],
- ['search','文库检索','从个人文库中查找论文','','请通过 MCP 检索我的个人文库，列出与以下关键词匹配的论文及链接：']]){
- let b=node($('#cards'),'button');node(b,'i').innerHTML=icon(i);node(b,'b',title);node(b,'small',desc)
- b.onclick=()=>{if(!id&&!info.servers?.length)return $('#mcp').click();pick(id,text)}
+skill.onchange=updateBudget
+function pick(id,text=''){
+ skill.value=id;updateBudget();box.value=text;box.focus()
 }
 function show(title,text){
  $('body > dialog .heading strong').textContent=title;$('#details').textContent=text;modal.showModal()
@@ -60,7 +62,7 @@ $('body > dialog .heading button').onclick=()=>modal.close()
 $('#skills').onclick=()=>{
  show('科研技能','选择流程后，在输入框中补充研究问题。')
  for(let [id,desc] of Object.entries(info.skills||{})){
-  node($('#details'),'button',(labels[id]||id)+'\n'+desc).onclick=()=>{modal.close();document.body.classList.remove('toggle');pick(id)}
+  node($('#details'),'button',skillLabel(id)+'\n'+desc).onclick=()=>{modal.close();document.body.classList.remove('toggle');pick(id)}
  }
 }
 $('#mcp').onclick=()=>show('MCP 服务',info.error||(info.servers?.length?'已配置的服务（调用时连接）\n'+info.servers.join('\n'):'尚未配置服务。要使用示例文库，请在项目 .env 中加入以下内容并重启服务。\n\nMY_AGENT_MCP_CONFIG=mcp/mcp.example.json'))
@@ -94,13 +96,14 @@ function render(){
  for(let t of current?.turns||[]){
   let a=node(area,'article');node(a,'div',t.question);node(a,'b','Loomind')
   if(!t.answer){
-    node(a,'p',t.error==='Failed to fetch'?'旧请求连接中断，未收到研究结果。':t.error||t.progress||'正在后台研究，可切换页面，返回后将自动获取结果。')
+    node(a,'p',t.error==='Failed to fetch'?'旧请求连接中断，未收到研究结果。':t.error||t.progress||(isGraph(t.skill)?'正在启动深度研究，可在「研究任务」中查看进度。':'正在准备回答…'))
     if(t.error)node(a,'button','重新填入问题').onclick=()=>pick(current.skill||'',t.question)
     continue
   }
   let body=node(a,'div');body.innerHTML=t.rendered
   body.querySelectorAll('a').forEach(l=>{l.target='_blank';l.rel='noopener noreferrer'})
-  let d=node(a,'details');node(d,'summary',t.tools.length+' 次工具调用 · '+t.sources.length+' 条来源 · '+t.tokens+' tokens')
+  let d=node(a,'details');const stats=t.depth==null?t.tools.length+' 次工具调用':t.depth+' 次研究查询 · '+t.verified+'/'+t.citations+' 条引用找到来源'
+  node(d,'summary',stats+' · '+t.sources.length+' 条来源 · '+t.tokens+' tokens')
   if(t.tools.length)node(d,'p',t.tools.join(' → '))
   for(let url of t.sources){
    let p=node(d,'p');if(/^https?:\/\//i.test(url)){let link=node(p,'a',url);link.href=url;link.target='_blank';link.rel='noreferrer'}else p.textContent=url
@@ -172,7 +175,7 @@ async function follow(){
   if(!job.ack && Date.now()-job.created<120000){
     const history=c.turns.slice(0,c.turns.indexOf(t)).filter(x=>x.answer).slice(-4)
       .map(x=>({question:x.question,answer:x.answer.slice(0,64000)}))
-    const body=JSON.stringify({question:t.question,history,skill:c.skill||'',max_steps:t.budget||8})
+    const body=JSON.stringify({question:t.question,history,skill:t.skill??c.skill??'',max_steps:t.budget||8})
     r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','X-Workspace':'research'},
       body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)})
   }else{
@@ -188,8 +191,8 @@ async function follow(){
   }
   if(data.state!=='running'){finish(c,t,data);return}
   if(!job.ack){job.ack=true;save()}
-  if(t.progress){
-    delete t.progress
+  if(t.progress!==data.progress){
+    t.progress=data.progress
     if(current===c)render()
   }
  }catch{
@@ -231,10 +234,15 @@ $('form').onsubmit=async e=>{
    return
   }
  }
+ if(info.chat_default!=='react'){
+  $('#alert').textContent='当前服务仍在运行旧版聊天流程，请重启服务后刷新。'
+  displayState(false)
+  return
+ }
  if(!current){current={title:question.slice(0,48),turns:[]};chats.unshift(current)}
  current.skill=skill.value
  current.budget=Number($("#stepBudget").value)
- const t={question,budget:current.budget,job:{id:crypto.randomUUID(),generation:info.instance,created:Date.now()}}
+ const t={question,skill:current.skill,budget:current.budget,job:{id:crypto.randomUUID(),generation:info.instance,created:Date.now()}}
  current.turns.push(t)
  if(!save()){
    current.turns.pop()
@@ -251,6 +259,7 @@ render()
 resume()
 fetch('/api/info').then(r=>r.json()).then(data=>{
  info=data;$('#model').textContent=data.model;$('#model').classList.toggle('ready',data.ready)
- for(let id of Object.keys(data.skills))skill.add(new Option(labels[id]||id,id))
+ for(let id of Object.keys(data.skills))skill.add(new Option(skillLabel(id),id))
+ if(current?.skill && !skill.value){skill.value=current.skill;updateBudget()}
  if(!data.ready)$('#alert').textContent='模型密钥未配置，请查看工作台设置。'
 }).catch(()=>$('#model').textContent='连接失败')

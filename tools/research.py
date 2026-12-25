@@ -1,4 +1,5 @@
 """主 Agent 的科研流程与本地 MCP 客户端。"""
+from dataclasses import dataclass
 from pathlib import Path
 import re
 
@@ -8,9 +9,17 @@ from .mcp_local.client import research_mcp, servers, _request
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
+DEEP_RESEARCH = "deep-research"
 
 
-def catalog():
+@dataclass(frozen=True)
+class Skill:
+    description: str
+    instructions: str
+    executor: str = "react"
+
+
+def catalog() -> dict[str, Skill]:
     entries = {}
     for path in sorted(SKILLS.glob("*/SKILL.md")):
         name = path.parent.name
@@ -26,7 +35,10 @@ def catalog():
             meta = yaml.safe_load(header)
             if (isinstance(meta, dict) and meta.get("name") == name
                     and isinstance(meta.get("description"), str) and body.strip()):
-                entries[name] = (meta["description"][:240], body.strip())
+                executor = meta.get("executor", "react")
+                if executor not in ("react", "langgraph"):
+                    continue
+                entries[name] = Skill(meta["description"][:240], body.strip(), executor)
         except (OSError, ValueError, yaml.YAMLError):
             continue
     return entries
@@ -41,4 +53,6 @@ def load_skill(name: str) -> str:
     entries = catalog()
     if name not in entries:
         raise ValueError(f"未知技能，可用技能 {list(entries)}")
-    return entries[name][1]
+    if entries[name].executor != "react":
+        return "该技能需要用户在工作台显式选择。当前对话仍使用 ReAct。"
+    return entries[name].instructions

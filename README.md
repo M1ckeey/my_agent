@@ -101,7 +101,9 @@ seed = 42            SPL = 54.0%
 
 ## 开发与评测
 
-Loomind 用 FastAPI 提供网页服务。日常问答通过 ReAct 循环调用工具，多阶段调研由 LangGraph 编排。模型通过 OpenAI 兼容接口接入，Zotero 和飞书通过 MCP 连接。
+在 `skills/<名称>/SKILL.md` 的 YAML 头部用 `executor` 指定执行器。省略时默认使用 `react`。声明 `executor: langgraph` 后，在聊天中选择该技能即可启动研究图，示例见[深度研究](skills/deep-research/SKILL.md)。未注册的执行器不会出现在技能菜单中。技能正文作为执行指导，不能指定任意脚本。ReAct 的 `load_skill` 只加载 ReAct 技能。
+
+Loomind 用 FastAPI 提供网页服务。普通对话、论文精读和文献综述使用 ReAct，可按需通过 delegate 并行派发子任务。只有在聊天中选择标有 LangGraph 的技能或在研究任务中心发起深度研究时，才进入 LangGraph。查询上限控制研究图的检索次数，每次查询可能调用模型多次。研究报告保存在 reports/。模型通过 OpenAI 兼容接口接入，Zotero 和飞书通过 MCP 连接。
 
 | 模块 | 代码入口 |
 | --- | --- |

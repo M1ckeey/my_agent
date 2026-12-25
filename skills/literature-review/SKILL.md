@@ -1,5 +1,6 @@
 ---
 name: literature-review
+executor: react
 description: 研究现状、相关工作、论文检索及方法对比
 ---
 1. 明确问题、时间范围、任务与评价指标。给出中英文检索词。用户指定个人文库时先查 research_mcp。

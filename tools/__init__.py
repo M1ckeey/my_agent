@@ -66,7 +66,7 @@ def to_openai_tools(only: Collection[str] | None = None) -> list[dict]:
     for spec in specs:
         if spec["function"]["name"] == "load_skill":
             spec["function"]["description"] += "\n" + "\n".join(
-                f"{key} — {entry[0]}" for key, entry in catalog().items()
+                f"{key} — {entry.description}" for key, entry in catalog().items() if entry.executor == "react"
             )
     return specs
 

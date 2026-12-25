@@ -383,7 +383,8 @@ class ResearchGraph:
         return validate(state, config=self._config())
 
     def run(
-        self, topic: str, *, user_instructions: str = "", thread_id: str | None = None
+        self, topic: str, *, user_instructions: str = "", thread_id: str | None = None,
+        max_depth: int | None = None,
     ) -> ResearchState:
         """Run the compiled workflow and return its final research state."""
         thread_id = thread_id or uuid4().hex
@@ -400,7 +401,7 @@ class ResearchGraph:
             conversation=list(old.conversation) if old else [],
             user_instructions=user_instructions,
             max_tokens=int(os.getenv("RESEARCH_MAX_TOKENS", "20000")),
-            max_depth=int(os.getenv("RESEARCH_MAX_DEPTH", "20")),
+            max_depth=max_depth if max_depth is not None else int(os.getenv("RESEARCH_MAX_DEPTH", "20")),
         )
         result = self.graph.invoke(
             initial, config=self._config(thread_id, max_depth=initial.max_depth)

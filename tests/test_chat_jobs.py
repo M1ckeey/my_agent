@@ -8,14 +8,14 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 import web_app
-from agent.state import AgentState
+from agent.langgraph.lg_states import ResearchState
 
 
 class BackgroundTests(unittest.TestCase):
     def setUp(self):
         self.client=TestClient(web_app.app,headers={"X-Workspace":"research"})
         self.url="/api/chat/jobs/"+str(uuid4())+"?generation="+self.client.get("/api/info").json()["instance"]
-        self.payload={"question":"offline test"}
+        self.payload={"question":"offline test","skill":"deep-research"}
 
     def result(self):
         for _ in range(200):
@@ -26,12 +26,12 @@ class BackgroundTests(unittest.TestCase):
         self.fail("job timeout")
 
     @patch.dict(os.environ,LLM_API_KEY="dummy")
-    @patch("web_app.run_agent")
+    @patch("web_app.research_tasks.run_workspace")
     def test_resume(self,run):
         release=Event()
         def worker(*args,**kwargs):
             release.wait(3)
-            return AgentState(task="test",final_answer="done")
+            return ResearchState(topic="test",report="done")
         run.side_effect=worker
         try:
             self.assertEqual(self.client.put(self.url,json=self.payload).status_code,202)

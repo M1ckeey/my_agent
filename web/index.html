@@ -34,9 +34,9 @@
 </section>
 <section id="thread" hidden></section>
 <div id="entry">
-  <div class="deskRow"><h2>发起研究</h2><button id="model">正在连接</button></div>
-<form><textarea aria-label="研究问题" maxlength="8000" placeholder="输入研究问题，或粘贴论文标题、摘要…" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">自动选择技能</option></select><select id="stepBudget" aria-label="模型轮数上限" title="主 Agent 模型调用上限，最后一轮用于总结。增加上限可能增加耗时和费用。"><option value="8">最多 8 轮</option><option value="16">最多 16 轮</option><option value="24">最多 24 轮</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
-<div id="cards"></div><div id="alert" role="status"></div>
+  <div class="deskRow"><h2>科研对话</h2><button id="model">正在连接</button></div>
+<form><textarea aria-label="研究问题" maxlength="8000" placeholder="输入研究问题，或粘贴论文标题、摘要…" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">日常对话</option></select><select id="stepBudget" aria-label="执行步数上限" title="限制主 Agent 的模型调用次数。"><option value="8">最多 8 步</option><option value="16">最多 16 步</option><option value="24">最多 24 步</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
+<div id="alert" role="status"></div>
 <div class="links"><button id="skills"><i data-i="grid"></i>科研技能</button><button id="mcp"><i data-i="plug"></i>MCP 服务</button></div>
 <div id="shelf"><div class="deskRow"><h2>我的项目</h2><a href="/projects">全部项目 ↗</a></div><div id="myProjects"></div></div>
 </div>
