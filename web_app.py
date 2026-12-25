@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent.loop import run_agent
 import paper_digest
+import projects
 from experiments import router as experiment_router
 from tools.research import catalog, servers
 
@@ -21,6 +22,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.include_router(experiment_router)
 app.include_router(paper_digest.router)
+app.include_router(projects.router)
 busy = Lock()
 markdown = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
 

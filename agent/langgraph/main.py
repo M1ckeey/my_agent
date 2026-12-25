@@ -75,10 +75,18 @@ def _print_result(state, report_path: Path | None = None) -> None:
         print(f"  - [{mark}] {citation.get('source', '')}{note}")
 
 
-def _solve(topic: str, graph=None, *, thread_id: str | None = None) -> None:
+def _finish(topic, state, project_id):
+    path = _save_report(topic, state)
+    if project_id is not None:
+        from projects import archive_run
+        archive_run(project_id, state)
+    _print_result(state, path)
+
+
+def _solve(topic: str, graph=None, *, thread_id: str | None = None, project_id=None) -> None:
     if graph is None:
         with open_checkpointer() as saver:
-            _solve(topic, create_graph(checkpointer=saver), thread_id=thread_id)
+            _solve(topic, create_graph(checkpointer=saver), thread_id=thread_id, project_id=project_id)
         return
     thread_id = thread_id or uuid4().hex
     print(f"[线程] {thread_id}", flush=True)
@@ -88,7 +96,7 @@ def _solve(topic: str, graph=None, *, thread_id: str | None = None) -> None:
     if pending:
         print(f"[已中断] 下一节点：{', '.join(pending)}；使用 --resume --thread-id {state.thread_id} 恢复")
         return
-    _print_result(state, _save_report(topic, state))
+    _finish(topic,state,project_id)
 
 
 def main() -> None:
@@ -100,7 +108,13 @@ def main() -> None:
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--backend", choices=["memory", "postgres"])
     parser.add_argument("--pause-after", choices=["plan", "research", "critic", "revise", "write"])
+    parser.add_argument("--project-id",type=int,help="完成后归档到本地科研项目")
     args = parser.parse_args()
+    if args.project_id is not None:
+        from experiments import database
+        with database() as db:
+            if not db.execute("SELECT 1 FROM projects WHERE id=?",(args.project_id,)).fetchone():
+                parser.error("找不到指定的本地科研项目")
     topic = " ".join(args.topic).strip()
     if (args.resume or args.status) and not args.thread_id:
         parser.error("--resume 和 --status 需要 --thread-id")
@@ -121,10 +135,10 @@ def main() -> None:
             if pending:
                 print(f"[已中断] 下一节点：{', '.join(pending)}；使用 --resume --thread-id {args.thread_id} 恢复")
             else:
-                _print_result(state, _save_report(state.topic, state))
+                _finish(state.topic,state,args.project_id)
             return
         if topic:
-            _solve(topic, graph, thread_id=args.thread_id)
+            _solve(topic, graph, thread_id=args.thread_id, project_id=args.project_id)
             return
         print("Research Agent（LangGraph 外层）—— 输入研究主题，空行或 exit 退出\n")
         thread_id = args.thread_id or uuid4().hex
@@ -137,7 +151,7 @@ def main() -> None:
             if not topic or topic.lower() in {"exit", "quit"}:
                 break
             try:
-                _solve(topic, graph, thread_id=thread_id)
+                _solve(topic, graph, thread_id=thread_id, project_id=args.project_id)
             except Exception as exc:
                 print(f"\n[出错] {type(exc).__name__}: {exc}", file=sys.stderr)
             print()

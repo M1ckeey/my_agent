@@ -2,15 +2,15 @@
 :root{--ink:#202139;--muted:#71758e;--accent:#604ce6;--edge:#e4e5f1;--wash:#f0efff}
 body{margin:0;display:flex;height:100dvh;background:#fcfcff;color:var(--ink);font:15px "Segoe UI","Microsoft YaHei",sans-serif}
 button,textarea,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
-button,.bar,header,.brand,.heading,#daily{display:flex;align-items:center;gap:12px}
+button,.bar,header,.brand,.heading,#daily,#projectNav{display:flex;align-items:center;gap:12px}
 button,#daily{border-radius:11px;padding:10px;transition:background .18s,box-shadow .18s,transform .18s}
 button:hover,#daily:hover{background:var(--wash)}
 button:disabled{opacity:.48;cursor:wait}
 :focus-visible{outline:2px solid #887af1;outline-offset:2px}
 svg,i{width:19px;height:19px;display:inline-block;flex:none}
 aside{background:#f4f5fc;color:#484b65;width:244px;flex:none;padding:26px 16px 16px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--edge)}
-aside button,#daily{width:100%;padding:13px 15px;text-align:left;font-size:14px;color:inherit;text-decoration:none}
-aside button:hover,#daily:hover,aside button.active{background:#e7e6fb;color:#5542cf}
+aside button,#daily,#projectNav{width:100%;padding:13px 15px;text-align:left;font-size:14px;color:inherit;text-decoration:none}
+aside button:hover,#daily:hover,#projectNav:hover,aside button.active{background:#e7e6fb;color:#5542cf}
 .brand{font-size:24px;font-weight:700;letter-spacing:-1.1px;color:var(--ink);margin:0 10px 20px;gap:9px}
 .brand img{width:35px;height:35px}
 #new,#send{background:linear-gradient(115deg,#7357f3,#5048da);box-shadow:0 4px 12px #5743df22;color:white;justify-content:center}

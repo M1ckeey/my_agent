@@ -1,5 +1,6 @@
 """Local notebook. Store separate from the repository and the agent's file tools."""
 import os
+from project_schema import migrate, resolve_project
 import sqlite3
 from contextlib import contextmanager
 from datetime import date
@@ -37,24 +38,26 @@ def database():
                 body TEXT NOT NULL)""")
             con.execute("""CREATE TABLE IF NOT EXISTS feishu_links(
                 experiment INTEGER PRIMARY KEY, document TEXT NOT NULL, published INTEGER NOT NULL)""")
+            migrate(con)
             yield con
     finally:
         con.close()
 
 
 @router.get("")
-def experiments():
+def experiments(project_id: int | None = None):
     with database() as db:
-        rows = db.execute("SELECT id, version, body FROM experiments ORDER BY id DESC")
-        return [dict(id=i, version=v, **Experiment.model_validate_json(body).model_dump())
-                for i, v, body in rows]
+        rows = db.execute("SELECT id, version, body, project_id FROM experiments WHERE (? IS NULL OR project_id=?) ORDER BY id DESC", (project_id,project_id))
+        return [dict(id=i, version=v, project_id=pid, **Experiment.model_validate_json(body).model_dump())
+                for i, v, body, pid in rows]
 
 
 @router.post("", status_code=201)
 def create(item: Experiment):
     with database() as db:
-        cur = db.execute("INSERT INTO experiments(body) VALUES (?)", (item.model_dump_json(),))
-        return {"id": cur.lastrowid, "version": 1}
+        pid = resolve_project(db,item.project)
+        cur = db.execute("INSERT INTO experiments(body,project_id) VALUES (?,?)", (item.model_dump_json(),pid))
+        return {"id": cur.lastrowid, "version": 1, "project_id":pid}
 
 
 def check(cur):
@@ -65,9 +68,12 @@ def check(cur):
 @router.put("/{key}")
 def update(key: int, item: Experiment, version: int = Query(ge=1)):
     with database() as db:
-        check(db.execute("UPDATE experiments SET body=?,version=version+1 WHERE id=? AND version=?",
-                         (item.model_dump_json(), key, version)))
-        return {"id": key, "version": version + 1}
+        pid = resolve_project(db,item.project)
+        if db.execute("SELECT 1 FROM hypothesis_experiments WHERE experiment_id=? AND project_id<>?",(key,pid)).fetchone():
+            raise HTTPException(409,"该实验已关联假设，请先解除关联再移动")
+        check(db.execute("UPDATE experiments SET body=?,project_id=?,version=version+1 WHERE id=? AND version=?",
+                         (item.model_dump_json(), pid, key, version)))
+        return {"id": key, "version": version + 1,"project_id":pid}
 
 
 @router.delete("/{key}")

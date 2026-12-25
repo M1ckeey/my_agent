@@ -1,0 +1,24 @@
+a{text-decoration:none}
+aside>a:not(.brand){padding:10px 14px;color:#565877}
+#list{overflow:auto}
+#space{width:min(970px,90%);margin:28px auto 60px;overflow-wrap:anywhere}
+header{padding:0;justify-content:space-between}
+#picker{font-size:16px;max-width:60%}
+#overview h1{font-size:clamp(26px,4vw,38px);margin:10px 0}
+#overview p,details p{white-space:pre-wrap;line-height:1.75;color:#515470}
+#overview h2{font-size:17px}
+#overview h3{font-size:15px;margin:0}
+#overview .block{background:white;border:1px solid var(--edge);border-radius:17px;padding:15px 22px;margin:14px 0}
+#overview .row{padding:14px 0;border-top:1px solid var(--edge);line-height:1.7}
+#overview button,#overview a{color:var(--accent);font-size:14px;display:inline-flex;padding:8px 12px;background:var(--wash);border-radius:9px;margin:4px 6px 4px 0}
+#overview button:hover{background:#e5e2fc}
+#overview .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#save,#create{background:var(--accent);color:white;padding:11px 18px}
+#list button.active{background:var(--wash)}
+#overview small{display:block;margin:8px 0}
+dialog{padding:0;width:min(530px,95%)}
+form label{display:block;margin:16px 0}
+form input,form textarea,select{display:block;width:100%;background:white;color:var(--ink);font:inherit;border:1px solid var(--edge);padding:11px;margin-top:6px;border-radius:9px;max-width:100%}
+form textarea{height:140px;resize:vertical}
+[role=alert]{color:#a13248}
+@media(max-width:800px){body{display:block;overflow:auto}aside{position:static;display:flex;flex-direction:row;align-items:center;width:100%;padding:10px;gap:4px;flex-wrap:wrap}.brand{margin:0;font-size:20px}aside>a:not(.brand){padding:6px;font-size:13px}#list,.label{display:none}#space{margin-top:12px}#overview .block{padding:10px 14px}}

@@ -80,7 +80,7 @@ $('#mcp').onclick=async()=>{
  }catch{line.textContent='连接失败，请检查 Zotero 和工作台服务。'}
 }
 $('#settings').onclick=$('#model').onclick=()=>{
- show('工作台设置','模型　'+(info.model||'未知')+'\n密钥　'+(info.ready?'已配置':'未配置')+'\n在 .env 修改 LLM_MODEL、LLM_API_KEY 和 LLM_BASE_URL 后重启。\n\n对话仅保存在此浏览器。追问会附带最近 4 轮，最多 12000 字符。')
+ show('工作台设置','模型　'+(info.model||'未知')+'\n密钥　'+(info.ready?'已配置':'未配置')+'\n在 .env 修改 LLM_MODEL、LLM_API_KEY 和 LLM_BASE_URL 后重启。\n\n对话默认保存在此浏览器。手动归档的副本保存在项目库，清除历史不会删除归档。追问会附带最近 4 轮，最多 12000 字符。')
  node($('#details'),'button','清除所有本地对话').onclick=()=>{if(!waiting&&confirm('确认清除全部对话？')){chats=[];save();modal.close();openChat()}}
 }
 function render(){
@@ -101,6 +101,21 @@ function render(){
   if(t.tools.length)node(d,'p',t.tools.join(' → '))
   for(let url of t.sources){
    let p=node(d,'p');if(/^https?:\/\//i.test(url)){let link=node(p,'a',url);link.href=url;link.target='_blank';link.rel='noreferrer'}else p.textContent=url
+  }
+  let archive=node(a,'button','归档到项目')
+  archive.onclick=async()=>{
+    const turns=current.turns.slice(0,current.turns.indexOf(t)+1).filter(x=>x.answer).map(({question,answer})=>({question,answer}))
+    show('归档到项目','将截至这条回复的 '+turns.length+' 轮问答保存到本机项目库。')
+    const target=$('#details')
+    const projects=await (await fetch('/api/projects')).json()
+    for(const p of projects){
+      node(target,'button',p.name).onclick=async()=>{
+        const res=await fetch('/api/projects/'+p.id+'/conversations',{method:'POST',headers:{'Content-Type':'application/json','X-Workspace':'research'},body:JSON.stringify({turns})})
+        target.textContent=res.ok?'已归档。':'未能归档，请检查内容长度与项目状态。'
+        if(res.ok)node(target,'a','打开项目').href='/projects?id='+p.id
+      }
+    }
+    if(!projects.length)node(target,'a','先创建科研项目').href='/projects'
   }
   let copy=node(a,'button','复制回答');copy.onclick=async()=>{await navigator.clipboard.writeText(t.answer);copy.textContent='已复制'}
  }

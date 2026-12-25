@@ -20,3 +20,4 @@ input:not([type=checkbox]),form textarea{width:100%;border:1px solid #e1e2f0;bor
 #folder{overflow-wrap:anywhere}#error{color:#993722}.primary{margin-top:12px}
 #mobile{display:none}
 @media(max-width:800px){body{display:block;overflow:auto}aside{display:flex;padding:8px 15px;position:static;width:100%;flex-direction:row;align-items:center;justify-content:space-between}.brand{margin:0}#archive,.label{display:none}#mobile{display:block;margin:14px 0;width:100%;padding:9px;border:1px solid #ddd;border-radius:9px}header span{letter-spacing:0;font-size:10px}header button{font-size:12px;padding:5px}#paper{margin-top:12px}main{overflow:visible}.digest{padding:16px}}
+.card button{display:inline-flex;color:var(--accent);background:var(--wash);margin:6px;font-size:13px}.card select{width:175px}

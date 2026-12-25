@@ -74,13 +74,14 @@
     selected.clear()
     draw()
   }
+  let projectList=[]
   function refresh(){
     records.sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id)
     const previous=project.value
     const projects=find('#projects')
     projects.replaceChildren()
     project.replaceChildren(new Option('全部项目',''))
-    for(const name of new Set(records.map(r=>r.project))){
+    for(const name of new Set([...projectList.map(p=>p.name), ...records.map(r=>r.project)])){
       project.add(new Option(name,name))
       projects.append(new Option(name,name))
     }
@@ -271,10 +272,15 @@
     find('#addRun').disabled=true
     find('#runs').replaceChildren()
     try{
+      const response=await fetch('/api/projects')
+      if(response.ok)projectList=await response.json()
       records=await api()
       refresh()
+      const active=projectList.find(p=>p.id===Number(new URLSearchParams(location.search).get('project')))
+      if(active){project.value=active.name;draw()}
       find('#notice').textContent=''
     }catch(e){find('#notice').textContent=e.message}
     finally{find('#addRun').disabled=false}
   }
+  if(new URLSearchParams(location.search).has('project'))nav.click()
 })()

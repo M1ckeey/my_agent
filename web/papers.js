@@ -46,6 +46,27 @@ async function openIssue(id){
   add(det,'p',p.abstract)
   link(el,'https://arxiv.org/abs/'+key,'arXiv ↗')
   link(el,'https://arxiv.org/pdf/'+key,'PDF ↗')
+  const collect=add(el,'button','加入项目')
+  collect.onclick=async()=>{
+    collect.disabled=true
+    try{
+      const projects=await (await fetch('/api/projects')).json()
+      if(!projects.length){link(el,'/projects','先新建项目');return}
+      const picker=add(el,'select')
+      picker.setAttribute('aria-label','选择科研项目')
+      for(const project of projects)picker.add(new Option(project.name,project.id))
+      const active=new URLSearchParams(location.search).get('project')
+      if(projects.some(x=>String(x.id)===active))picker.value=active
+      const ok=add(el,'button','确认收录')
+      ok.onclick=async()=>{
+        const pid=picker.value
+        const response=await fetch('/api/projects/'+pid+'/papers/'+id+'/'+i,{method:'POST',headers:{'X-Workspace':'research'}})
+        if(!response.ok){ok.textContent='收录失败，重试';return}
+        picker.remove();ok.remove();collect.disabled=false
+        link(el,'/projects?id='+pid,'已收录 · 查看项目')
+      }
+    }catch{collect.disabled=false;collect.textContent='重试'}
+  }
   if(p.local_pdf)link(el,'/api/papers/'+id+'/pdf/'+i,'本地 PDF')
  })
 }
