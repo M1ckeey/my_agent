@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究任务中心 · Loomind</title><link rel="icon" href="/static/mark.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/desk.css">
+<link rel="stylesheet" href="/static/tasks.css"><script defer src="/static/tasks.js"></script></head>
+<body class="desk subpage">
+<div class="mast">
+  <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loomind</a>
+  <nav aria-label="工作台导航">
+    <a href="/">工作台</a>
+    <a href="/tasks" aria-current="page">研究任务</a>
+    <a href="/projects">科研项目</a>
+    <a href="/papers">论文日报</a>
+    <a href="/?lab">实验记录</a>
+  </nav>
+  <button id="refresh">刷新进度 ↻</button>
+</div>
+<main><div class="wrap">
+  <div class="row"><h1>研究任务中心</h1><span id="store"></span></div>
+  <form><label for="topic">新研究</label>
+    <textarea id="topic" required maxlength="8000" rows="2" placeholder="例如，近一年 VLN 论文如何评估长程导航能力？"></textarea>
+    <div class="row"><span>使用已配置的模型。暂停将在当前节点保存后生效。</span><button class="primary">开始研究</button></div>
+  </form>
+  <p role="alert" id="error"></p>
+  <div class="row"><h2 id="count">研究线程</h2>
+    <select aria-label="按状态筛选"><option value="">全部状态</option><option>运行中</option><option>可继续</option><option>已完成</option><option>异常</option></select>
+  </div>
+  <div id="list">正在读取检查点…</div>
+</div></main>
+<dialog><div class="row"><h2>检查点历史</h2><button id="close">关闭 ×</button></div>
+  <h3 id="title"></h3><details hidden><summary>查看最新报告</summary><pre></pre></details>
+  <p>时间倒序 · 继续研究时从最新检查点开始</p>
+  <div id="timeline"></div><button id="more" hidden>查看更早记录</button>
+</dialog>
+</body></html>

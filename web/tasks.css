@@ -1,0 +1,33 @@
+[hidden]{display:none!important}
+.wrap{width:min(940px,92%);margin:36px auto 70px;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wrap h1{font-size:clamp(23px,4vw,31px);margin:0}
+h2{font-size:18px}h3{margin:10px 0;font-size:17px;overflow-wrap:anywhere}
+.wrap form{margin:22px 0;background:linear-gradient(115deg,#f5f3ff,white 70%)}
+.wrap label{font-weight:600;color:var(--accent)}
+.wrap textarea{display:block;width:100%;resize:vertical;cursor:text;padding:12px 0;line-height:1.6;font-size:16px;min-height:75px}
+.wrap span,dialog p,.record p{font-size:13px;color:#656881;line-height:1.7}
+.wrap .primary{background:var(--accent);color:white;padding:10px 18px}
+.wrap .primary:hover{background:#503bd4}
+.record{padding:18px 23px;background:white;border:1px solid var(--edge);border-radius:18px;margin-bottom:13px}
+.record button,dialog button{background:var(--wash);color:var(--accent);font-size:14px}
+.record b{background:#f0effc;color:#6454b5;border-radius:14px;padding:4px 10px;font-size:13px}
+.record b[data-state="已完成"]{background:#e4f7ef;color:#227054}
+.record b[data-state="运行中"]{background:#e5edff;color:#3155ab}
+.record progress{accent-color:var(--accent);height:8px;width:min(180px,100%);margin-right:10px}
+.wrap .error,#error{color:#af3745}
+dialog{width:min(700px,94vw);border:none;border-radius:22px;padding:24px;color:var(--ink);max-height:85dvh;overflow:auto}
+dialog::backdrop{background:#20233955}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8}
+dialog summary{color:var(--accent);cursor:pointer}
+#timeline p{margin:0;padding:13px 0;border-top:1px solid var(--edge)}
+#store{color:#584ab0}
+@media(max-width:600px){.wrap{margin-top:18px}.record,.wrap form{padding:15px}.record progress{display:block}.wrap form button{margin-left:auto}}
+
+.record .questionLabel{margin:14px 0 0;color:var(--accent);font-weight:600}
+.record h3,dialog #title{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;margin:5px 0 10px;line-height:1.55}
+.record .query,#timeline div{color:#373854;font-size:14px;white-space:pre-wrap}
+.record details{margin:12px 0 16px;font-size:13px}
+.record summary{cursor:pointer;color:#5d54a7;width:fit-content}
+.record details p{margin:6px 0;white-space:pre-wrap}
+#timeline{overflow-wrap:anywhere}

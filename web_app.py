@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from agent.loop import run_agent
 import paper_digest
 import projects
+import research_tasks
 from experiments import router as experiment_router
 from tools.research import catalog, servers
 
@@ -25,6 +26,7 @@ app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.include_router(experiment_router)
 app.include_router(paper_digest.router)
 app.include_router(projects.router)
+app.include_router(research_tasks.router)
 busy = Lock()
 markdown = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
 

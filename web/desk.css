@@ -96,3 +96,5 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  .hero p{font-size:clamp(15px,4.6vw,19px)}
  .hero small{font-size:13px}
 }
+
+@media(max-width:920px){.mast nav{overflow-x:auto;gap:0}.mast nav :is(a,button){font-size:13px;padding-inline:4px}}

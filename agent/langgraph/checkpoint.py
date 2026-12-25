@@ -25,7 +25,7 @@ def memory_checkpointer() -> InMemorySaver:
 
 
 @contextmanager
-def open_checkpointer(backend: str | None = None) -> Iterator[Any]:
+def open_checkpointer(backend: str | None = None, *, thread_lock: str | None = None) -> Iterator[Any]:
     """Open a saver for the lifetime of a graph run or CLI session."""
     selected = (backend or os.getenv("RESEARCH_CHECKPOINT_BACKEND", "memory")).lower()
     if selected == "memory":
@@ -49,4 +49,11 @@ def open_checkpointer(backend: str | None = None) -> Iterator[Any]:
     ) as connection:
         saver = PostgresSaver(connection, serde=_serializer())
         saver.setup()
+        if thread_lock:
+            row = connection.execute(
+                "SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS acquired",
+                (thread_lock,),
+            ).fetchone()
+            if not row["acquired"]:
+                raise RuntimeError("该线程正在其他进程中执行")
         yield saver

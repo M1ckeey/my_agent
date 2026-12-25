@@ -17,9 +17,9 @@
 | --- | --- | --- |
 | 追踪 VLN 论文 | 网页侧栏 → [论文日报](docs/paper-digest.md) | 昨日公告、可选模型中文导读、Markdown 归档与可选 PDF |
 | 讨论研究问题、精读论文、继续追问 | `python web_app.py` | 网页对话、工具调用、来源和 Token 统计 |
-| 记录一次训练或消融实验 | 网页侧栏 → 实验记录 | 可搜索的实验文档、指标对比和 Markdown 导出 |
+| 记录一次训练或消融实验 | 网页顶部 → 实验记录 | 可搜索的实验文档、指标对比和 Markdown 导出 |
 | 在终端执行一个任务 | `python main.py "问题"` | 工具执行过程和回答 |
-| 系统调研一个主题 | `python main_graph.py "主题" --backend memory` | 拆分后的子问题、证据与 `reports/` 下的 Markdown 报告 |
+| 系统调研一个主题 | 网页顶部 → 研究任务 | 拆分后的子问题、证据与 `reports/` 下的 Markdown 报告 |
 
 ## 快速开始
 
@@ -60,10 +60,12 @@ LLM_MODEL=deepseek-flash
 
 ### 2. 把问题展开成研究报告
 
-需要并行调查多个子问题时，在终端运行：
+在工作台顶部打开「研究任务」，输入问题后点击「开始研究」。可以离开页面，稍后查看进度、检查点历史和报告。点击「暂停」后，当前节点完成并保存时才会停下。点击「继续研究」从最新检查点接着运行。普通对话仍在历史对话中查看。
+
+要让终端与网页共享研究线程，请在 .env 配置 [PostgreSQL](docs/step8.md)，然后运行
 
 ```powershell
-python main_graph.py "比较视觉语言导航中的长期记忆方法，重点分析相同数据划分下的对照实验" --backend memory
+python main_graph.py "比较视觉语言导航中的长期记忆方法，重点分析相同数据划分下的对照实验" --backend postgres --thread-id vln-001
 ```
 
 研究图先规划子问题，再调度子 Agent 搜集证据。Critic 判断是否补查，写作节点汇总结果，Validator 检查来源与覆盖。可用 `RESEARCH_MAX_DEPTH` 和 `RESEARCH_MAX_TOKENS` 限制研究预算。跨进程恢复需要 [PostgreSQL checkpoint](docs/step8.md)。

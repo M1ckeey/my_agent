@@ -118,7 +118,9 @@ def main() -> None:
     topic = " ".join(args.topic).strip()
     if (args.resume or args.status) and not args.thread_id:
         parser.error("--resume 和 --status 需要 --thread-id")
-    with open_checkpointer(args.backend) as saver:
+    if not args.status and not args.thread_id:
+        args.thread_id = uuid4().hex
+    with open_checkpointer(args.backend, thread_lock=None if args.status else args.thread_id) as saver:
         graph = create_graph(
             checkpointer=saver,
             interrupt_after=[args.pause_after] if args.pause_after else None,
@@ -126,6 +128,7 @@ def main() -> None:
         if args.status:
             state, pending = graph.get_state(args.thread_id)
             print(f"[线程] {state.thread_id} · [运行] {state.run_id}")
+            print(f"[原始问题] {state.topic}")
             print(f"[状态] {state.status} · 下一节点：{', '.join(pending) or '无'}")
             print(f"[进度] {len(state.completed_queries)} 个查询已完成，{len(state.frontier)} 个待处理")
             return
