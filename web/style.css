@@ -20,7 +20,7 @@ aside button:hover,#daily:hover,#projectNav:hover,aside button.active{background
 #history{flex:1;overflow:auto}
 #history p{padding:0 14px;color:#878aa2;font-size:13px}
 #history span,#title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#settings{border-top:1px solid var(--edge);padding-top:18px}
+
 main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto;background:radial-gradient(ellipse at 50% 33%,#f0edff 0,transparent 54%),linear-gradient(150deg,#fafaff,#fff 80%)}
 header{padding:19px 3%;font-weight:550;font-size:14px;color:#555974}
 #model{margin-left:auto;border:1px solid var(--edge);background:#ffffffde;padding:9px 14px;border-radius:22px;font:13px "Segoe UI",sans-serif;white-space:nowrap;gap:8px}
@@ -28,11 +28,11 @@ header{padding:19px 3%;font-weight:550;font-size:14px;color:#555974}
 #model.ready:before{background:#20ac8a;box-shadow:0 0 0 3px #e0f8f2}
 section,#entry{width:min(800px,88%);margin:0 auto}
 #home{width:100%;margin-top:auto}
-.hero{position:relative;isolation:isolate;text-align:center;padding:48px 0 38px;overflow:hidden}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.hero h1{font:650 clamp(56px,5.5vw,82px)/1.15 "Segoe UI",sans-serif;letter-spacing:-.067em;margin:0;color:#20203c}
-.hero p{font:italic clamp(20px,2vw,28px)/1.4 Georgia,serif;letter-spacing:-.03em;margin:9px 0;color:#6353ba}
-.hero small{font-size:14px;letter-spacing:3px;color:#676784}
+
+
+
+
+
 .kicker{font:600 11px "Segoe UI",sans-serif;color:var(--accent);letter-spacing:2.6px}
 h1{letter-spacing:-.04em}
 form{background:white;border-radius:22px;border:1px solid #dad9f1;padding:22px 23px 17px;box-shadow:0 16px 44px #50439e0e,0 3px 8px #36246e06}
@@ -74,16 +74,16 @@ dialog::backdrop,#shade{background:#13113352;backdrop-filter:blur(4px)}
 #details button{border:1px solid var(--edge);margin:12px 0;display:block;text-align:left;width:100%}
 #details button:hover{color:var(--accent)}
 .toggle aside{display:none}
-@media(max-width:1000px){#cards button{display:flex;flex-direction:column;text-align:center;padding:15px 8px}.hero canvas{opacity:.7}}
+@media(max-width:1000px){#cards button{display:flex;flex-direction:column;text-align:center;padding:15px 8px}}
 @media(max-width:800px){
  aside{display:none;position:fixed;inset:0 auto 0 0;z-index:4}
  .toggle aside{display:flex}.toggle #shade{position:fixed;inset:0;z-index:3}
- .hero{padding:42px 0 30px}.hero small{font-size:13px}
+
  #cards{gap:8px;margin:16px 0}#cards small,.bar span{display:none}
  #send{margin-left:auto}form{padding:16px}
  #model{max-width:48%;overflow:hidden}header{gap:4px}section,#entry{width:92%}
 }
-@media(max-width:520px){.hero canvas{height:130px;opacity:.85}.hero h1{font-size:48px}.hero p{font-size:19px}.hero{padding-top:62px}}
-@media(max-height:700px){.hero{padding-block:18px}#cards{margin-bottom:0}footer{padding:12px 0}}
+
+@media(max-height:700px){#cards{margin-bottom:0}footer{padding:12px 0}}
 
 #stepBudget{margin-left:6px;color:#62617b;border-left:1px solid var(--edge);padding-left:6px} @media(max-width:410px){.bar{font-size:12px;gap:2px}.bar select{min-width:0}.bar #send{padding:10px;flex:none}}

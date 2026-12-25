@@ -2,16 +2,24 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>昨天，你的研究领域发生了什么？ · Loomind</title><link rel="icon" href="/static/mark.svg">
 <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/papers.css">
-<script defer src="/static/papers.js"></script></head>
-<body>
-<aside><a href="/" class="brand"><img src="/static/mark.svg" alt="">Loomind</a>
-<a href="/" class="back">← 返回科研工作台</a>
-<div class="label">历史简报</div><div id="archive"></div></aside>
+<script defer src="/static/papers.js"></script><link rel="stylesheet" href="/static/desk.css"></head>
+<body class="desk subpage">
+<div class="mast">
+  <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loomind</a>
+  <nav aria-label="工作台导航">
+    <a href="/">工作台</a>
+    <a href="/projects">科研项目</a>
+    <a href="/papers" aria-current="page">论文日报</a>
+    <a href="/?lab">实验记录</a>
+  </nav>
+  <div class="switcher"><select id="mobile" aria-label="历史简报"></select></div>
+</div>
+<div hidden id="archive"></div>
 <main><div id="paper">
 <header><span>ARXIV　/　DAILY</span><button id="refresh">↻ 立即检查</button><button id="options">订阅设置</button></header>
 <h1>昨天，你的研究领域发生了什么？</h1>
 <div id="status" role="status"></div>
-<select id="mobile" aria-label="历史简报"></select>
+
 <div id="issue"></div>
 </div></main>
 <dialog><form>

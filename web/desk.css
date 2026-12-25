@@ -1,0 +1,98 @@
+/* Research desk, session and history drawer */
+body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--desk-width:min(1160px,90%)}
+.desk a{text-decoration:none}
+.mast{background:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(5%,calc((100% - 1160px)/2));border-bottom:1px solid #e2e4f0}
+.mast .brand{margin:0;font-size:24px}
+.mast nav,.controls,.links,.deskRow{display:flex;align-items:center;gap:12px}
+.mast nav :is(a,button){color:#555973;border-radius:0;padding:23px 14px 20px;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+.mast nav :is(a,button):hover,.desk:not(.in-lab) #deskHome,.in-lab #experiments{background:none;color:#5744df;border-color:#6655ed;font-weight:600}
+.controls{gap:3px;color:#545671;font-size:14px}
+.desk aside{display:none;position:fixed;inset:0 0 0 auto;z-index:6;background:#fff;width:min(335px,90%);padding:24px;gap:24px}
+.desk aside .heading button{width:auto}
+.desk.toggle aside{display:flex}
+.desk.toggle #shade{position:fixed;inset:0;z-index:5}
+.desk main{background:none;overflow:auto}
+.desk #session{width:var(--desk-width);padding:14px 0;align-self:center}
+#session button{white-space:nowrap}
+#session #fresh{margin-left:auto;color:var(--accent)}
+.desk:has(#home:not([hidden])) #session,.in-lab #session{display:none}
+.desk:not(.in-lab):has(#home:not([hidden])) main{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:26px 38px;align-content:start;padding:28px max(5%,calc((100% - 1160px)/2)) 20px}
+.desk #home{grid-column:1/-1;margin:0}
+.hero{position:relative;isolation:isolate;text-align:center;padding:26px 0 28px;border-radius:23px;background:linear-gradient(125deg,#fafaff,#f1efff,#fff);overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hero h1{font:650 clamp(50px,5vw,70px)/1.15 "Segoe UI",sans-serif;letter-spacing:-.067em;margin:0;color:#20203c}
+.hero p{font:italic clamp(20px,2vw,28px)/1.4 Georgia,serif;letter-spacing:-.03em;margin:9px 0;color:#6353ba}
+.hero small{font-size:14px;letter-spacing:3px;color:#676784}
+.deskRow{justify-content:space-between;margin-bottom:14px}
+.deskRow h2{font-size:19px;margin:0;font-weight:650;letter-spacing:.03em}
+.deskRow a{font-size:13px}
+#entry .deskRow #model{font-size:12px;padding:6px 12px}
+#home:not([hidden])~#entry{width:100%;margin:0}
+.desk #entry form{border-radius:18px;box-shadow:0 6px 20px #30297407;padding:19px 18px 14px}
+.desk #entry textarea{height:80px}
+.desk #cards{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
+.desk #cards button{display:flex;flex-direction:row;padding:8px 11px;gap:8px;font-size:13px;border-radius:10px}
+.desk #cards button i{display:flex;width:17px;height:17px;padding:0;background:transparent}
+.desk #cards button svg{width:17px;height:17px}
+.desk #cards small{display:none}
+.links{gap:10px;font-size:13px;margin-bottom:18px}
+.links button{gap:7px;color:#616681;padding:6px}
+.links i,.links svg{width:16px;height:16px}
+.desk #alert:empty{display:none}
+#myProjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+#myProjects a{background:white;border:1px solid #e6e5ee;border-radius:15px;padding:16px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;color:inherit;overflow-wrap:anywhere}
+#myProjects a:hover{border-color:#bbb6ec}
+#myProjects svg{grid-row:span 2;color:#6955d5;background:#f1eefe;border-radius:11px;padding:10px;width:42px;height:42px}
+#bulletin{margin:0;width:100%;align-self:start;padding:22px 24px 8px;background:white;border-radius:18px;border:1px solid var(--edge)}
+#issueMeta{font-size:13px;line-height:1.7;color:#626586;background:#f4f3ff;padding:11px 14px;border-radius:10px;overflow-wrap:anywhere}
+#headlines a{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:17px 0;border-bottom:1px solid var(--edge);color:#22253f}
+#headlines a:last-child{border:none}
+#headlines a:hover{color:var(--accent)}
+#headlines span{grid-row:span 2;font:italic 21px Georgia;color:#9185e8}
+#headlines b{font:600 16px/1.35 Georgia,serif;overflow-wrap:anywhere}
+#headlines small{font-size:12px}
+.desk footer{grid-column:1/-1;padding:6px 0}
+#home[hidden]~#entry :is(#shelf,.links,.deskRow h2),#home[hidden]~#bulletin{display:none}
+.desk #thread{background:white;border-radius:16px;padding:20px}
+.desk #thread:not([hidden])~#entry .deskRow{margin:8px 0}
+@media(max-width:1000px){
+ .mast nav{gap:0}.mast nav :is(a,button){padding-inline:9px}
+ .desk:not(.in-lab):has(#home:not([hidden])) main{gap:20px}
+ .bar span{display:none}#send{margin-left:auto}
+ #bulletin{padding:16px}
+}
+@media(max-width:800px){
+ .mast{flex-wrap:wrap;gap:0;padding:12px 4% 0}
+ .mast nav{order:3;width:100%;justify-content:space-between}
+ .mast nav :is(a,button){font-size:14px;padding:12px 7px}
+ .mast .brand{font-size:21px}
+ .desk:not(.in-lab):has(#home:not([hidden])) main{grid-template-columns:minmax(0,1fr);padding:16px 4%}
+ .desk #cards button{padding:8px;gap:5px;font-size:12px}
+ .desk #cards{gap:5px}
+}
+@media(max-width:530px){
+ .desk #entry form{padding:13px}
+ .desk #cards{justify-content:space-between}
+ .controls button{padding:7px}
+}
+.subpage .mast nav a[aria-current]{color:var(--accent);font-weight:600;border-color:var(--accent)}
+.subpage .mast{flex:none}
+.subpage .mast .brand{font-size:22px}
+.subpage .switcher :is(#mobile,#picker){display:block;width:165px;max-width:100%;margin:0;border:1px solid #dcdced;border-radius:10px;padding:9px;background:white;font-size:13px}
+.subpage .switcher{max-width:46%}
+.subpage main{min-height:0;display:block;overflow:auto}
+.subpage #space,.subpage #paper{max-width:980px}
+.subpage #space header,.subpage #paper header{padding:0 0 15px}
+.subpage #paper .digest{background:#eeedff;border-left:3px solid #8979f6}
+.subpage #paper article.card{background:white;border:1px solid var(--edge);padding:20px 24px;margin:14px 0;border-radius:17px}
+.subpage #paper .card:target{border-color:#8979f6}
+#headlines a:hover b{text-decoration:underline}
+#myProjects b{min-width:0}
+@media(max-width:530px){.subpage #paper article.card{padding:16px}}
+@media(max-width:570px){
+ .hero{padding:36px 0 22px}
+ .hero canvas{height:100px;opacity:.8}
+ .hero h1{font-size:clamp(35px,10vw,48px)}
+ .hero p{font-size:clamp(15px,4.6vw,19px)}
+ .hero small{font-size:13px}
+}

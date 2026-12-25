@@ -282,5 +282,5 @@
     }catch(e){find('#notice').textContent=e.message}
     finally{find('#addRun').disabled=false}
   }
-  if(new URLSearchParams(location.search).has('project'))nav.click()
+  if(new URLSearchParams(location.search).has('project')||new URLSearchParams(location.search).has('lab'))nav.click()
 })()

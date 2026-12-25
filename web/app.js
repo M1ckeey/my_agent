@@ -56,7 +56,7 @@ function show(title,text){
  $('body > dialog .heading strong').textContent=title;$('#details').textContent=text;modal.showModal()
 }
 $('body > dialog .heading button').onclick=()=>modal.close()
-$('#menu').onclick=$('#shade').onclick=()=>document.body.classList.toggle('toggle')
+
 $('#skills').onclick=()=>{
  show('科研技能','选择流程后，在输入框中补充研究问题。')
  for(let [id,desc] of Object.entries(info.skills||{})){
@@ -126,7 +126,7 @@ function render(){
 }
 function openChat(c){
  $('#stepBudget').value=c?.budget||8
- current=c;document.body.classList.remove('toggle');$('#alert').textContent='';render();pick(c?.skill||'')
+ current=c;$('#menu').setAttribute('aria-expanded','false');document.body.classList.remove('toggle');$('#alert').textContent='';render();pick(c?.skill||'')
 }
 $('#new').onclick=()=>openChat()
 box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('form').requestSubmit()}}

@@ -69,6 +69,10 @@ async function openIssue(id){
   }
   if(p.local_pdf)link(el,'/api/papers/'+id+'/pdf/'+i,'本地 PDF')
  })
+ if(/^#p[0-9]+$/.test(location.hash)){
+   document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})
+   history.replaceState(null,'',location.pathname+location.search)
+ }
 }
 async function refresh(force=false){
  clearTimeout(timer)
