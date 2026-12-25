@@ -1,9 +1,4 @@
-<h1 align="center">Loomind</h1>
-
-<p align="center">
-  <strong>Weaving Knowledge into Discovery.</strong><br>
-  编织知识，探索未知。
-</p>
+<p align="center"><img src="docs/assets/loomind-banner.png" width="100%" alt="Loomind — Weaving Knowledge into Discovery. 编织知识，探索未知。"></p>
 
 <p align="center"><strong>一个能够持续感知研究领域动态、理解个人科研知识、辅助实验决策并积累研究经验的个人科研智能体。</strong></p>
 
@@ -15,8 +10,6 @@
   <a href="#开发与评测">开发与评测</a> ·
   <a href="#学习路线">学习路线</a>
 </p>
-
-![Loomind 科研工作台，展示论文日报、实验记录、文献综述、论文精读和文库检索入口](docs/assets/loomind-workspace.png)
 
 ## 选择入口
 
