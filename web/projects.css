@@ -3,7 +3,17 @@ aside>a:not(.brand){padding:10px 14px;color:#565877}
 #list{overflow:auto}
 #space{width:min(970px,90%);margin:28px auto 60px;overflow-wrap:anywhere}
 header{padding:0;justify-content:space-between}
-#picker{font-size:16px;max-width:60%}
+.project-layout{display:flex;flex:1;min-height:0}
+.project-rail{display:flex;flex-direction:column;width:clamp(235px,22vw,315px);padding:24px 16px;gap:14px;background:white;border-right:1px solid var(--edge)}
+.project-rail h2{font-size:16px;margin:0;padding:0 10px;color:var(--ink)}
+#list button{width:100%;display:block;text-align:left;overflow-wrap:anywhere;padding:12px 14px;margin-bottom:4px;color:var(--ink)}
+#list button.active{color:var(--accent);font-weight:600}
+#list small{display:block;margin-top:5px;color:var(--muted);font-size:12px;font-weight:400}
+#space header{justify-content:flex-end}
+#space .switcher{display:none}
+#create{flex:none}
+#picker{font-size:14px;margin:0}
+@media(max-width:800px){.project-rail{display:none}#space .switcher{display:block}}
 #overview h1{font-size:clamp(26px,4vw,38px);margin:10px 0}
 #overview p,details p{white-space:pre-wrap;line-height:1.75;color:#515470}
 #overview h2{font-size:17px}

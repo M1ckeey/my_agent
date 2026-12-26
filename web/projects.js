@@ -137,11 +137,16 @@ async function load(id){
     picker.add(new Option(item.name,item.id))
     const b=button($('#list'),item.name,()=>load(item.id).catch(showError))
     b.classList.toggle('active',item.id===project.id)
+    if(item.id===project.id)b.setAttribute('aria-current','true')
+    el(b,'small',item.papers+' 篇论文 · '+item.experiments+' 项实验')
   }
+  picker.hidden=!project
   if(!project){el(pane,'h1','科研项目');el(pane,'p','新建第一个项目，把论文、实验、笔记与研究报告放在一起。');return}
   picker.value=project.id
   history.replaceState(null,'','/projects?id='+project.id)
   render(detail)
+  $('main').scrollTop=0
+  $('#list .active')?.scrollIntoView({block:'nearest'})
 }
 picker.onchange=()=>load(picker.value).catch(showError)
 load(new URLSearchParams(location.search).get('id')).catch(showError)

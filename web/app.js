@@ -146,7 +146,7 @@ $('#mcp').onclick=async()=>{
  const line=node($('#details'),'p','正在检查 Zotero 本地接口…')
  const action=node($('#details'),'button','检索 Zotero 个人文库')
  action.disabled=true
- action.onclick=()=>{modal.close();document.body.classList.remove('toggle');$('#backChat').click();pick('','请通过 research_mcp 的 zotero 服务检索我的文库，列出来源、年份和 DOI。检索词：')}
+ action.onclick=()=>{modal.close();document.body.classList.remove('toggle');$('#lab').dispatchEvent(new Event('closelab'));pick('','请通过 research_mcp 的 zotero 服务检索我的文库，列出来源、年份和 DOI。检索词：')}
  try{
    const status=await (await fetch('/api/zotero/status')).json()
    line.textContent=status.message
@@ -229,7 +229,7 @@ function render(){
  area.scrollTop=area.scrollHeight
 }
 function selectChat(c){
- if(document.body.classList.contains('in-lab'))$('#backChat').click()
+ if(document.body.classList.contains('in-lab'))$('#lab').dispatchEvent(new Event('closelab'))
  $('#stepBudget').value=c?.budget||8
  current=c;$('#menu').setAttribute('aria-expanded','false');document.body.classList.remove('toggle');$('#alert').textContent='';render();pick(c?.skill||'')
 }

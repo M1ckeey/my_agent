@@ -258,7 +258,7 @@
     nav.classList.remove('active')
     render()
   }
-  find('#backChat').onclick=closeLab
+  lab.addEventListener('closelab',closeLab)
   for(const id of ['new','history','skills'])document.getElementById(id).addEventListener('click',()=>{
     if(!lab.hidden)closeLab()
   },true)

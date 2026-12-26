@@ -15,12 +15,16 @@
     <a href="/memory">记忆</a>
     <a href="/?lab">实验记录</a>
   </nav>
-  <div class="switcher"><select id="picker" aria-label="切换项目"></select></div>
-</div><div hidden id="list"></div>
+</div>
+<div class="project-layout">
+  <nav class="project-rail" aria-label="项目列表">
+    <h2>科研项目</h2>
+    <div id="list"></div>
+  </nav>
 <main><section id="space">
-<header><b>科研项目</b><button id="create">＋ 新建项目</button></header>
+<header><div class="switcher"><select id="picker" aria-label="切换项目"></select></div><button id="create">＋ 新建项目</button></header>
 <p role="alert"></p><div id="overview"></div>
-</section></main>
+</section></main></div>
 <dialog><form><div class="heading"><strong></strong><button type="button" id="close">✕</button></div>
 <div id="fields"></div><p role="alert"></p><button id="save">保存</button></form></dialog>
 </body></html>

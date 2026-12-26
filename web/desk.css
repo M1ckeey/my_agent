@@ -1,11 +1,13 @@
 /* Research desk, session and history drawer */
 body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--desk-width:min(1160px,90%)}
 .desk a{text-decoration:none}
-.mast{background:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(5%,calc((100% - 1160px)/2));border-bottom:1px solid #e2e4f0}
-.mast .brand{margin:0;font-size:24px}
+.mast{background:#fff;display:grid;flex:none;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:0 max(5%,calc((100% - 1160px)/2));border-bottom:1px solid #e2e4f0}
+.mast > .controls{justify-self:end}
+.mast .brand{justify-self:start;margin:0;font-size:24px}
 .mast nav,.controls,.links,.deskRow{display:flex;align-items:center;gap:12px}
-.mast nav :is(a,button){color:#555973;border-radius:0;padding:23px 14px 20px;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
-.mast nav :is(a,button):hover,.desk:not(.in-lab):not(.in-chat) #deskHome,.desk.in-chat:not(.in-lab) #chatNav,.in-lab #experiments{background:none;color:#5744df;border-color:#6655ed;font-weight:600}
+.mast nav :is(a,button){line-height:22px;font-weight:500;color:#555973;border-radius:0;padding:23px 14px 20px;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+.mast nav :is(a,button):hover{background:none;color:#5744df}
+.mast nav a[aria-current="page"],.desk:not(.in-lab):not(.in-chat) #deskHome,.desk.in-chat:not(.in-lab) #chatNav,.in-lab #experiments{background:none;color:#5744df;border-color:#6655ed}
 .controls{gap:3px;color:#545671;font-size:14px}
 .desk aside{display:none;position:fixed;inset:0 0 0 auto;z-index:6;background:#fff;width:min(335px,90%);padding:24px;gap:24px}
 .desk aside .heading button{width:auto}
@@ -57,8 +59,8 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  #bulletin{padding:16px}
 }
 @media(max-width:800px){
- .mast{flex-wrap:wrap;gap:0;padding:12px 4% 0}
- .mast nav{order:3;width:100%;justify-content:space-between}
+ .mast{grid-template-columns:auto minmax(0,1fr);grid-template-rows:42px auto;gap:0;padding:12px 4% 0}
+ .mast nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:space-between}
  .mast nav :is(a,button){font-size:14px;padding:12px 7px}
  .mast .brand{font-size:21px}
  .desk:not(.in-lab):has(#home:not([hidden])) main{grid-template-columns:minmax(0,1fr);padding:16px 4%}
@@ -67,11 +69,12 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  .desk #entry form{padding:13px}
  .controls button{padding:7px}
 }
-.subpage .mast nav a[aria-current]{color:var(--accent);font-weight:600;border-color:var(--accent)}
-.subpage .mast{flex:none}
-.subpage .mast .brand{font-size:22px}
-.subpage .switcher :is(#mobile,#picker){display:block;width:165px;max-width:100%;margin:0;border:1px solid #dcdced;border-radius:10px;padding:9px;background:white;font-size:13px}
-.subpage .switcher{max-width:46%}
+.subpage .switcher #mobile{display:block;width:165px;max-width:100%;margin:0;border:1px solid #dcdced;border-radius:10px;padding:9px;background:white;font-size:13px}
+.subpage .switcher{min-width:0;flex:1}
+.subpage .switcher #mobile{width:min(320px,100%);color:var(--ink);font-family:inherit}
+#paper header{flex-wrap:wrap}
+@media(max-width:560px){#paper .switcher{flex-basis:100%}.subpage .switcher #mobile{width:100%}}
+.desk:is(.in-chat,.in-lab) #settings,.desk.in-chat #model{display:none}
 .subpage main{min-height:0;display:block;overflow:auto}
 .subpage #space,.subpage #paper{max-width:980px}
 .subpage #space header,.subpage #paper header{padding:0 0 15px}
@@ -108,7 +111,6 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  .in-chat aside .heading{padding:0 10px}
  .in-chat aside #dismiss,.desk.in-chat #shade{display:none}
  .in-chat main{min-height:0}
- .in-chat .controls{min-width:60px}
 }
 @media(max-width:800px){
  .desk.in-chat:not(.in-lab) #menu,.desk.in-chat #fresh{display:flex}
@@ -121,4 +123,4 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  .mast nav{gap:3px}
  .mast nav :is(a,button){padding-inline:6px;font-size:14px}
 }
-@media(max-width:440px){.desk .mast nav :is(a,button){font-size:12px;padding-inline:2px}}
+@media(max-width:440px){.desk .mast nav :is(a,button){font-size:12px;padding-inline:clamp(0px,calc((92vw - 258px)/14),2px)}}

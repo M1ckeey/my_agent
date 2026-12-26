@@ -2,8 +2,8 @@
 .in-lab #menu:after{content:"实验记录";white-space:nowrap}
 #lab{padding:0 0 50px}
 .lab-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-#lab .kicker{margin-top:36px}
-#lab h1{font-size:34px;margin-bottom:26px}
+#lab>.lab-row:first-child{margin-top:12px}
+#lab h1{font-size:clamp(23px,4vw,34px);margin:20px 0}
 #lab .primary{background:#604ce6;color:white;padding:11px 17px}
 #lab .primary:hover{background:#5042c2}
 #lab input:not([type=checkbox]),#lab select,#lab textarea{background:white;border:1px solid #e1e2f0;border-radius:9px;font-size:14px;line-height:1.5;color:#22233e;padding:10px;max-width:100%;min-width:0;outline-color:#8777ed}
