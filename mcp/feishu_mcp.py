@@ -23,7 +23,7 @@ def configured():
 
 
 def link(db, key):
-    return db.execute("SELECT document, published FROM feishu_links WHERE experiment=?", (key,)).fetchone()
+    return db.execute("SELECT document, published FROM feishu_links WHERE experiment=%s", (key,)).fetchone()
 
 
 def request(path, token="", body=None, params=None):
@@ -81,8 +81,7 @@ def blocks(item, version):
 def publish(experiment_id: int, version: int) -> str:
     """将已确认的本地实验版本追加至专属飞书文档。"""
     with database() as db:
-        db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT body FROM experiments WHERE id=? AND version=?",
+        row = db.execute("SELECT body FROM experiments WHERE id=%s AND version=%s FOR UPDATE",
                          (experiment_id, version)).fetchone()
         if not row:
             raise ValueError("实验记录已变更，请刷新。")
@@ -101,15 +100,17 @@ def publish(experiment_id: int, version: int) -> str:
             })["data"]["document"]["document_id"]
             if not re.fullmatch(r"[a-zA-Z0-9_-]+", doc):
                 raise ValueError("飞书未返回有效文档标识。")
-            db.execute("INSERT INTO feishu_links VALUES(?,?,0)", (experiment_id, doc))
+            db.execute("INSERT INTO feishu_links VALUES(%s,%s,0)", (experiment_id, doc))
             db.commit()
-            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM experiments WHERE id=%s AND version=%s FOR UPDATE",
+                              (experiment_id, version)).fetchone() or link(db, experiment_id)[1] >= version:
+                raise ValueError("Experiment version changed")
         for offset in range(0, len(children), 50):
             operation = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{doc}/{version}/{offset}"))
             request(f"/docx/v1/documents/{doc}/blocks/{doc}/children", token,
                     {"children": children[offset:offset+50], "index": -1},
                     {"client_token": operation, "document_revision_id": -1})
-        db.execute("UPDATE feishu_links SET published=? WHERE experiment=?", (version, experiment_id))
+        db.execute("UPDATE feishu_links SET published=%s WHERE experiment=%s", (version, experiment_id))
         return doc
 
 

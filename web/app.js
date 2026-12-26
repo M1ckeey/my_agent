@@ -82,7 +82,7 @@ function syncTurn(t,data){
  delete t.result
 }
 async function loadHistory(){
- if(navigator.locks)await navigator.locks.request('loomind-import',importHistory)
+ if(navigator.locks)await navigator.locks.request('loom-import',importHistory)
  else await importHistory()
  const sessions=await chatApi('/api/conversations')
  for(const c of sessions)for(const t of c.turns)syncTurn(t,t)
@@ -115,7 +115,6 @@ function runControls(a,t){
   }else node(a,'button','继续执行').onclick=()=>changeRun(t,'resume')
  }
 }
-function save(){if(info.persistent_chat)return true;try{localStorage.setItem('zhiyan.v1',JSON.stringify(chats));return true}catch{$('#alert').textContent='本地空间不足，新对话暂未保存。'}}
 const isGraph=id=>info.executors?.[id]==='langgraph'
 const skillLabel=id=>(labels[id]||id)
 function updateBudget(){
@@ -155,19 +154,19 @@ $('#mcp').onclick=async()=>{
  }catch{line.textContent='连接失败，请检查 Zotero 和工作台服务。'}
 }
 $('#settings').onclick=$('#model').onclick=()=>{
- show('工作台设置','模型　'+(info.model||'未知')+'\n密钥　'+(info.ready?'已配置':'未配置')+'\n在 .env 修改 LLM_MODEL、LLM_API_KEY 和 LLM_BASE_URL 后重启。\n\n'+(info.persistent_chat?'对话与普通任务检查点保存在 PostgreSQL，清除操作会影响共用此数据库的所有浏览器。':'对话保存在本浏览器，未配置数据库，无法断点恢复。')+'清除历史不会删除项目归档。追问会附带最近 4 轮，最多 12000 字符。')
+ show('工作台设置','模型　'+(info.model||'未知')+'\n密钥　'+(info.ready?'已配置':'未配置')+'\n在 .env 修改 LLM_MODEL、LLM_API_KEY 和 LLM_BASE_URL 后重启。\n\n'+('对话与普通任务检查点保存在 PostgreSQL，清除操作会影响共用此数据库的所有浏览器。')+'清除历史不会删除项目归档。追问会附带最近 4 轮，最多 12000 字符。')
  node($('#details'),'button','清除对话历史').onclick=async()=>{
-  if(waiting||!initialized||!confirm(info.persistent_chat?'确认删除数据库中全部对话和普通任务检查点？此操作无法撤销。':'确认清除本浏览器全部对话？'))return
+  if(waiting||!initialized||!confirm('确认删除数据库中全部对话和普通任务检查点？此操作无法撤销。'))return
   try{
    if(info.persistent_chat)await chatApi('/api/conversations','DELETE')
-   chats=[];save();modal.close();openChat()
+   chats=[];modal.close();openChat()
   }catch(e){node($('#details'),'p',e.message)}
  }
 }
 function render(){
  const inChat=location.hash==='#chat'||location.hash.startsWith('#chat/')
  document.body.classList.toggle('in-chat',inChat)
- document.title=inChat?'对话 · Loomind':'Loomind — Weaving Knowledge into Discovery.'
+ document.title=inChat?'对话 · Loom':'Loom — Weaving Knowledge into Discovery.'
  const list=$('#history'),search=$('#searchChats').value.toLowerCase().trim()
  list.replaceChildren()
  if(!chats.length)node(list,'p','暂无历史对话')
@@ -190,7 +189,7 @@ function render(){
   node(empty,'p','在下方输入问题，或从历史对话继续。')
  }
  for(let t of current?.turns||[]){
-  let a=node(area,'article');node(a,'div',t.question);node(a,'b','Loomind')
+  let a=node(area,'article');node(a,'div',t.question);node(a,'b','Loom')
   if(!t.answer){
     node(a,'p',t.error==='Failed to fetch'?'旧请求连接中断，未收到研究结果。':t.error||t.progress||(isGraph(t.skill)?'正在启动深度研究，可在「运行」中查看进度。':'正在准备回答…'))
     runControls(a,t)
@@ -202,6 +201,8 @@ function render(){
   body.querySelectorAll('a').forEach(l=>{l.target='_blank';l.rel='noopener noreferrer'})
   let d=node(a,'details');const stats=t.depth==null?t.tools.length+' 次工具调用':t.depth+' 次研究查询 · '+t.verified+'/'+t.citations+' 条引用找到来源'
   node(d,'summary',stats+' · '+t.sources.length+' 条来源 · '+t.tokens+' tokens')
+  if(t.memory_candidate)node(a,'a','有一条候选记忆，前往确认 →').href='/memory#pending'
+  if(t.memory_count)node(d,'p','本轮参考了 '+t.memory_count+' 条已确认记忆')
   if(t.tools.length)node(d,'p',t.tools.join(' → '))
   if(info.persistent_chat&&t.id&&t.engine==='react')node(d,'a','查看运行记录').href='/tasks#runs/'+t.id
   for(let url of t.sources){
@@ -278,25 +279,11 @@ function pendingTurn(){
  }
 }
 function finish(c,t,data){
- if(info.persistent_chat){
   syncTurn(t,data)
   displayState(false)
   watching=false
   render()
   if(pendingTurn())setTimeout(resume,0)
-  return
- }
- if(data.state==='done')Object.assign(t,data.result)
- else {
-  t.error=data.detail||'研究未完成'
-  if(current===c&&!box.value)box.value=t.question
- }
- delete t.job
- delete t.progress
- save()
- displayState(false)
- watching=false
- render()
 }
 async function follow(){
  clearTimeout(pollTimer)
@@ -307,13 +294,11 @@ async function follow(){
  displayState(true)
  inFlight=true
  const job=t.job
- const url=info.persistent_chat?'/api/runs/'+job.id+'?session='+c.id:'/api/chat/jobs/'+job.id+'?generation='+encodeURIComponent(job.generation)
+ const url='/api/runs/'+job.id+'?session='+c.id
  try{
   let r
-  if(!job.ack && (info.persistent_chat||Date.now()-job.created<120000)){
-    const history=c.turns.slice(0,c.turns.indexOf(t)).filter(x=>x.answer).slice(-4)
-      .map(x=>({question:x.question,answer:x.answer.slice(0,64000)}))
-    const body=JSON.stringify({question:t.question,history:info.persistent_chat?[]:history,skill:t.skill??c.skill??'',max_steps:t.budget||8})
+  if(!job.ack){
+    const body=JSON.stringify({question:t.question,history:[],skill:t.skill??c.skill??'',max_steps:t.budget||8})
     r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','X-Workspace':'research'},
       body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)})
   }else{
@@ -328,7 +313,7 @@ async function follow(){
     return
   }
   if(data.state!=='running'){finish(c,t,data);return}
-  if(!job.ack){job.ack=true;save();if(current===c)render()}
+  if(!job.ack){job.ack=true;if(current===c)render()}
   if(t.progress!==data.progress){
     t.progress=data.progress
     if(current===c)render()
@@ -382,12 +367,6 @@ $('form').onsubmit=async e=>{
  const id=crypto.randomUUID()
  const t={id,engine:isGraph(current.skill)?"langgraph":"react",question,skill:current.skill,budget:current.budget,job:{id,generation:info.instance,created:Date.now()}}
  current.turns.push(t)
- if(!save()){
-   current.turns.pop()
-   if(!current.turns.length){chats.shift();current=null}
-   displayState(false)
-   return
- }
  if(location.hash!=='#chat/'+current.id){
   history.pushState(null,'','/#chat/'+current.id)
   $('#searchChats').value=''
@@ -402,12 +381,8 @@ displayState(true)
 chatApi('/api/info').then(async data=>{
  info=data;$('#model').textContent=data.model;$('#model').classList.toggle('ready',data.ready)
  for(let id of Object.keys(data.skills))skill.add(new Option(skillLabel(id),id))
- if(info.persistent_chat)await loadHistory()
- else {
-  chats=JSON.parse(localStorage.getItem('zhiyan.v1')||'[]')
-  for(const c of chats)c.id ||= crypto.randomUUID()
-  save()
- }
+ if(!info.persistent_chat)throw Error('请配置 PostgreSQL 数据库')
+ await loadHistory()
  initialized=true
  displayState(false)
  if(location.hash.startsWith('#chat'))routeChat()

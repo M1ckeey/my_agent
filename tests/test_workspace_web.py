@@ -19,9 +19,9 @@ class WebTests(unittest.TestCase):
             html = self.client.get(path).text
             self.assertIn('href="/#chat">对话</a>', html)
             self.assertIn('>运行</a>', html)
-        self.assertIn("Loomind — Weaving Knowledge into Discovery.", home)
+        self.assertIn("Loom — Weaving Knowledge into Discovery.", home)
         self.assertIn("编织知识，探索未知。", home)
-        self.assertIn("Loomind", self.client.get("/papers").text)
+        self.assertIn("Loom", self.client.get("/papers").text)
         self.assertEqual(self.client.get("/static/mark.svg").status_code, 200)
         self.assertIn("paper-reading", self.client.get("/api/info").json()["skills"])
 

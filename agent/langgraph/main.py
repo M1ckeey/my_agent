@@ -113,7 +113,7 @@ def main() -> None:
     if args.project_id is not None:
         from experiments import database
         with database() as db:
-            if not db.execute("SELECT 1 FROM projects WHERE id=?",(args.project_id,)).fetchone():
+            if not db.execute("SELECT 1 FROM projects WHERE id=%s",(args.project_id,)).fetchone():
                 parser.error("找不到指定的本地科研项目")
     topic = " ".join(args.topic).strip()
     if (args.resume or args.status) and not args.thread_id:

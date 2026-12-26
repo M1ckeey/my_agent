@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/loomind-banner.png" width="100%" alt="Loomind — Weaving Knowledge into Discovery. 编织知识，探索未知。"></p>
+<p align="center"><img src="docs/assets/loom-banner.png" width="100%" alt="Loom — Weaving Knowledge into Discovery. 编织知识，探索未知。"></p>
 
 <p align="center"><strong>一个能够持续感知研究领域动态、理解个人科研知识、辅助实验决策并积累研究经验的个人科研智能体。</strong></p>
 
@@ -21,7 +21,17 @@
 | 在终端执行一个任务 | `python main.py "问题"` | 工具执行过程和回答 |
 | 系统调研一个主题 | 网页顶部 → 运行 → 深度研究 | 拆分后的子问题、证据与 `reports/` 下的 Markdown 报告 |
 
+## 长期记忆
+
+配置 PostgreSQL 后从顶部「记忆」管理跨会话背景。核心记忆总计最多 1200 字，相关笔记使用中英文关键词匹配，每轮最多 5 条。网页对话在新任务开始时注入已确认的背景，恢复任务沿用原检查点。记忆在共用数据库的工作台间共享，确认时请考虑数据将发送给配置的模型。
+
+在聊天中输入「请记住，我偏好先看实验结果」。成功结束后，本地规则只从用户本轮陈述中提取候选，不读取工具返回或论文，不额外请求模型。点击「待确认 → 审核」后可编辑并启用。归档或删除会停止新任务召回，但不会改写已保存的对话、运行记录或检查点。
+
+长期记忆保存在 PostgreSQL 的 loom_memories 表，审核通过后才参与跨会话召回。
+
 ## 快速开始
+
+先创建 PostgreSQL 数据库，在项目根目录的 .env 配置 RESEARCH_DATABASE_URL，格式为 postgresql://用户:密码@localhost:5432/research。首次启动需有创建 schema 的权限。旧版本升级时先停止工作台，再运行 python migrate_postgres.py --previous-prefix 旧表名前缀（不含下划线），成功后启动。迁移会校验每行数据，保留原文件，重复执行会跳过已导入的数据。新安装无需迁移。
 
 建议使用 Python 3.11 或更高版本。以下命令以 Windows PowerShell 为例。
 
@@ -48,7 +58,7 @@ LLM_MODEL=deepseek-flash
 
 ## 研究工作流
 
-以「长期记忆能否改善视觉语言导航？」为例，可以这样使用 Loomind。
+以「长期记忆能否改善视觉语言导航？」为例，可以这样使用 Loom。
 
 ### 1. 从文献中提炼假设
 
@@ -94,22 +104,22 @@ seed = 42            SPL = 54.0%
 
 ### 数据保存在哪里
 
-- **网页对话**使用 `RESEARCH_DATABASE_URL` 或 `DATABASE_URL` 连接 PostgreSQL。首次打开会导入当前浏览器、当前地址下的旧历史，导入成功才清理该地址下的旧记录。共享同一数据库的工作台可查看这些历史。未配置数据库时沿用浏览器存储，无法恢复普通任务。追问会携带最近最多 4 轮、合计最多 12,000 字符的历史。
-- **实验**保存在独立 SQLite 文件中。Windows 默认路径为 `%LOCALAPPDATA%\Zhiyan\experiments.sqlite3`，其他平台默认路径为 `~/.local/share/Zhiyan/experiments.sqlite3`。清除对话不会删除实验。
+- **网页对话**使用 `RESEARCH_DATABASE_URL` 或 `DATABASE_URL` 连接 PostgreSQL。首次打开会导入当前浏览器、当前地址下的旧历史，导入成功才清理该地址下的旧记录。共享同一数据库的工作台可查看这些历史。追问会携带最近最多 4 轮、合计最多 12,000 字符的历史。
+- **项目、实验、飞书关联、论文、笔记、项目记忆、研究归档和日报**统一保存在同库的 loom_workspace schema。PDF 和导出的报告仍保留为文件。
 - **研究报告**保存在 `reports/`，评测原始材料位于 `eval/results/`。分享前检查是否含私有资料。
 - **普通对话恢复**　在历史对话中打开失败、已取消或中断的任务，点击「继续执行」。取消将在当前模型或工具调用返回后生效。主 Agent 在模型请求前与工具回合结束后覆盖最新快照，单个工具的执行过程由事件日志记录。恢复时创建新的 Run，继承原任务的进度与用量，在「运行 → 会话运行」里可查看各次尝试、停止原因和恢复来源。导入的历史问答单独标注，没有执行轨迹。结果未知的工具需核对后选择跳过或重试。单个模型请求和子 Agent 内部不能从中间恢复，重新请求可能产生费用。没有检查点的旧历史只能查看。深度研究从「运行 → 深度研究」恢复。
-- **数据管理**　`loomind_chat_runs` 按会话记录运行，`loomind_runs` 视图提供统一的运行字段。`loomind_run_events` 保存事件，`loomind_run_checkpoints` 每个 Run 保留一条最新快照。旧表 `loomind_chat_checkpoints` 保留历史数据。快照和事件可能包含未公开材料。工作台设置中清除历史会同时删除这些检查点，保留项目归档和独立的深度研究记录。保护数据库访问权限。
+- **数据管理**　`loom_chat_runs` 按会话记录运行，`loom_runs` 视图提供统一的运行字段。`loom_run_events` 保存事件，`loom_run_checkpoints` 每个 Run 保留一条最新快照。旧表 `loom_chat_checkpoints` 保留历史数据。快照和事件可能包含未公开材料。工作台设置中清除历史会同时删除这些检查点，保留项目归档和独立的深度研究记录。保护数据库访问权限。
 - **网络边界**：工作台只供本机单用户使用。向模型提问时，问题、相关历史和工具返回的材料可能发送给模型服务。仅接入可信 MCP 程序，勿直接将工作台暴露到公网。
 
 ## 开发与评测
 
 在 `skills/<名称>/SKILL.md` 的 YAML 头部用 `executor` 指定执行器。省略时默认使用 `react`。声明 `executor: langgraph` 后，在聊天中选择该技能即可启动研究图，示例见[深度研究](skills/deep-research/SKILL.md)。未注册的执行器不会出现在技能菜单中。技能正文作为执行指导，不能指定任意脚本。ReAct 的 `load_skill` 只加载 ReAct 技能。
 
-Loomind 用 FastAPI 提供网页服务。普通对话、论文精读和文献综述使用 ReAct，可按需通过 delegate 并行派发子任务。只有在聊天中选择深度研究技能或在运行页发起深度研究时，才进入 LangGraph。查询上限控制研究图的检索次数，每次查询可能调用模型多次。研究报告保存在 reports/。模型通过 OpenAI 兼容接口接入，Zotero 和飞书通过 MCP 连接。
+Loom 用 FastAPI 提供网页服务。普通对话、论文精读和文献综述使用 ReAct，可按需通过 delegate 并行派发子任务。只有在聊天中选择深度研究技能或在运行页发起深度研究时，才进入 LangGraph。查询上限控制研究图的检索次数，每次查询可能调用模型多次。研究报告保存在 reports/。模型通过 OpenAI 兼容接口接入，Zotero 和飞书通过 MCP 连接。
 
 | 模块 | 代码入口 |
 | --- | --- |
-| 网页与实验存储 | [FastAPI](web_app.py) · [前端](web/) · [SQLite 接口](experiments.py) |
+| 网页与实验存储 | [FastAPI](web_app.py) · [前端](web/) · [PostgreSQL 接口](experiments.py) |
 | Agent 与研究图 | [ReAct 循环](agent/loop.py) · [子任务](agent/subagent.py) · [LangGraph](agent/langgraph/) |
 | 资料与工具 | [工具注册](tools/__init__.py) · [Skills 与 MCP](tools/research.py) · [本地检索](rag/index.py) |
 | 质量与成本 | [调用日志](agent/telemetry.py) · [固定题集与离线评分](eval/README.md) · [指标定义](eval/metrics.md) |

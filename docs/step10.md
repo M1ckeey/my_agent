@@ -20,7 +20,7 @@ python web_app.py
 ├── 对话 web/app.js → /api/chat → run_agent → 工具注册表
 │                                      ├── load_skill → skills/
 │                                      └── research_mcp → 本地 stdio 服务
-└── 实验 web/lab.js → /api/experiments → SQLite
+└── 实验 web/lab.js → /api/experiments → PostgreSQL
                                        └── 用户确认 → 飞书 MCP 写入进程
 
 终端 main_graph.py → plan → research → critic → write → validate
@@ -41,7 +41,7 @@ python web_app.py
 | `GET /api/experiments/{id}/feishu` | 查看本地关联、配置状态与已发布版本 |
 | `POST /api/experiments/{id}/feishu?version=N` | 发布指定的已保存版本 |
 
-对话用浏览器本地存储，追问最多携带最近四轮成功问答，拼接后截取末尾 12,000 个字符。单个工作台进程一次只运行一个模型任务，忙时返回 409。写请求会检查来源和 `X-Workspace: research` 请求头。当前服务仅供本机单用户使用，不能依靠这些检查做公网身份认证。
+对话保存在 PostgreSQL，追问最多携带最近四轮成功问答，拼接后截取末尾 12,000 个字符。单个工作台进程一次只运行一个模型任务，忙时返回 409。写请求会检查来源和 `X-Workspace: research` 请求头。当前服务仅供本机单用户使用，不能依靠这些检查做公网身份认证。
 
 ## 2. 用 Skill 明确研究步骤
 
@@ -101,9 +101,9 @@ python -c "from tools.research import research_mcp as m; print(m()); print(m('li
 2. 只改变记忆容量。训练在自己的环境中执行，完成后回填结果。用关键词、项目或状态筛选，勾选 2–4 条记录对比。工具按每行第一个等号、英文冒号或中文冒号拆分字段，缺失值显示为横线。
 3. 示例中 SR 提高 1.5 个百分点，SPL 降低 0.8 个百分点。把权衡和待验证的原因写进结论，再用多个种子复查。页面按字段对齐文本，不自动换算单位或判断显著性。
 
-[experiments.py](../experiments.py) 用 SQLite 保存记录和版本号。旧记录缺少正文时按空字符串读取。两个标签页同时编辑时，后保存的一方若拿着旧版本，会收到冲突提示。先导出当前编辑内容，再刷新核对。Markdown 导出可包含未保存的输入。
+[experiments.py](../experiments.py) 用 PostgreSQL 保存记录和版本号。旧记录缺少正文时按空字符串读取。两个标签页同时编辑时，后保存的一方若拿着旧版本，会收到冲突提示。先导出当前编辑内容，再刷新核对。Markdown 导出可包含未保存的输入。
 
-Windows 数据库为 `%LOCALAPPDATA%\Zhiyan\experiments.sqlite3`，其他平台默认在 `~/.local/share/Zhiyan/experiments.sqlite3`。需要备份时，关闭服务再复制文件。清除浏览器对话不影响实验记录。
+实验记录位于 PostgreSQL 的 loom_workspace.experiments 表。请备份整个数据库。
 
 ## 5. 将指定版本发布到飞书
 
@@ -112,7 +112,7 @@ Windows 数据库为 `%LOCALAPPDATA%\Zhiyan\experiments.sqlite3`，其他平台�
 - **发布**：保存并重新打开实验，确认「同步到飞书」。独立写进程读取指定编号与版本，首次创建文档，此后将完整版本追加在同一文档末尾。整个实验的字段都会发往飞书，确认前检查目录成员与内容。
 - **重试**：[飞书服务](../mcp/feishu_mcp.py) 在建文档后保存关联，分批追加内容，按文档、版本与批次生成幂等标识。成功发布的同一版本会跳过。创建请求中断时仍应先核对云端目录，避免重复建文档。
 - **读取**：向助手明确提出「读取飞书实验 #1 的最新结论」。普通模型工具只开放 `read_experiment`，读取已关联文档末尾最多 6,000 个字符。正文可能进入模型上下文。
-- **边界**：标题和列表转换为文档块，复杂格式部分保留 Markdown 文本。飞书手动修改不会回写 SQLite，删除本地记录也不会删除云端文档。
+- **边界**：标题和列表转换为文档块，复杂格式部分保留 Markdown 文本。飞书手动修改不会回写 PostgreSQL，删除本地记录也不会删除云端文档。
 
 ## 6. 让研究过程可以复核
 

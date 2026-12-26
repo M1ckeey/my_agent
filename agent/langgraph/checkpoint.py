@@ -27,7 +27,7 @@ def memory_checkpointer() -> InMemorySaver:
 @contextmanager
 def open_checkpointer(backend: str | None = None, *, thread_lock: str | None = None) -> Iterator[Any]:
     """Open a saver for the lifetime of a graph run or CLI session."""
-    selected = (backend or os.getenv("RESEARCH_CHECKPOINT_BACKEND", "memory")).lower()
+    selected = (backend or os.getenv("RESEARCH_CHECKPOINT_BACKEND", "postgres")).lower()
     if selected == "memory":
         yield memory_checkpointer()
         return

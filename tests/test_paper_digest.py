@@ -1,3 +1,4 @@
+from tests.pg_fixture import isolate
 from datetime import datetime, date
 from pathlib import Path
 import tempfile
@@ -25,6 +26,7 @@ class DailyTests(unittest.TestCase):
             d.parse_listing(page.replace("of 1","of 2"),'VLN','cs.RO')
 
     def test_daily(self):
+        isolate(self)
         with tempfile.TemporaryDirectory() as tmp, patch.object(d,'ROOT',Path(tmp)), \
                 patch.object(d,'request',return_value=''),patch.object(d,'parse_listing') as listing, \
                 patch.object(d,'enrich') as enrich,patch.object(d,'summarize',return_value='导读') as model:

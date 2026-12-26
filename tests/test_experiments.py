@@ -1,3 +1,4 @@
+from tests.pg_fixture import isolate
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,8 +11,8 @@ from web_app import app
 
 class NotebookTests(unittest.TestCase):
     def test_lifecycle(self):
-        with tempfile.TemporaryDirectory() as tmp, patch("experiments.DB", Path(tmp)/"test.db"):
-            client = TestClient(app, headers={"X-Workspace": "research"})
+        isolate(self)
+        with TestClient(app, headers={"X-Workspace": "research"}) as client:
             url = "/api/experiments"
             body = dict(title="基线", project="VLN", day="2026-01-01", status="进行中")
             self.assertEqual(client.post(url, json={**body,"title":" "}).status_code, 422)

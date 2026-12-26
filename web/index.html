@@ -1,14 +1,15 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loomind — Weaving Knowledge into Discovery.</title><link rel="icon" href="/static/mark.svg"><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script><link rel="stylesheet" href="/static/lab.css"><script defer src="/static/lab.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loom — Weaving Knowledge into Discovery.</title><link rel="icon" href="/static/mark.svg"><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script><link rel="stylesheet" href="/static/lab.css"><script defer src="/static/lab.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script></head>
 <body class="desk">
 <template id="projectNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M3 5h7l2 3h9v12H3zM3 11h18"/></svg></template>
 <div class="mast">
-  <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loomind</a>
+  <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loom</a>
   <nav aria-label="工作台导航">
     <a id="deskHome" href="/">工作台</a>
     <a id="chatNav" href="/#chat">对话</a>
     <a href="/tasks">运行</a>
     <a id="projectNav" href="/projects">科研项目</a>
     <a id="daily" href="/papers">论文日报</a>
+    <a href="/memory">记忆</a>
     <button id="experiments">实验记录</button>
   </nav>
   <div class="controls">
@@ -28,7 +29,7 @@
 <section id="home">
   <div class="hero">
     <canvas aria-hidden="true"></canvas>
-    <h1>Loomind</h1>
+    <h1>Loom</h1>
     <p>Weaving Knowledge into Discovery.</p>
     <small>编织知识，探索未知。</small>
   </div>
@@ -46,7 +47,7 @@
   <div id="issueMeta">正在读取本地简报…</div>
   <div id="headlines"></div>
 </section>
-<footer>Loomind 生成的内容可能有误，请核对原始文献。</footer><section id="lab" hidden>
+<footer>Loom 生成的内容可能有误，请核对原始文献。</footer><section id="lab" hidden>
 <div class="lab-row"><button id="backChat">← 返回对话</button><button id="addRun" class="primary">＋ 新建实验</button></div>
 <div class="kicker">EXPERIMENT NOTEBOOK</div><h1>实验记录</h1>
 <div class="lab-row filters"><input type="search" placeholder="搜索名称、参数、指标或结论" aria-label="搜索实验"><select aria-label="项目" id="projectFilter"></select><select aria-label="状态" id="statusFilter"><option value="">全部状态</option><option>计划中</option><option>进行中</option><option>已完成</option><option>失败</option></select></div>

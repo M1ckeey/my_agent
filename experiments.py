@@ -1,8 +1,5 @@
-"""Local notebook. Store separate from the repository and the agent's file tools."""
 import os
-from project_schema import migrate, resolve_project
-import sqlite3
-from contextlib import contextmanager
+from project_schema import database, resolve_project
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -11,7 +8,6 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 router = APIRouter(prefix="/api/experiments")
-DB = Path(os.getenv("LOCALAPPDATA") or Path.home() / ".local/share") / "Zhiyan" / "experiments.sqlite3"
 
 
 class Experiment(BaseModel):
@@ -27,27 +23,10 @@ class Experiment(BaseModel):
     notes: str = Field(default="", max_length=16000)
 
 
-@contextmanager
-def database():
-    DB.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB)
-    try:
-        with con:
-            con.execute("""CREATE TABLE IF NOT EXISTS experiments(
-                id INTEGER PRIMARY KEY AUTOINCREMENT, version INTEGER NOT NULL DEFAULT 1,
-                body TEXT NOT NULL)""")
-            con.execute("""CREATE TABLE IF NOT EXISTS feishu_links(
-                experiment INTEGER PRIMARY KEY, document TEXT NOT NULL, published INTEGER NOT NULL)""")
-            migrate(con)
-            yield con
-    finally:
-        con.close()
-
-
 @router.get("")
 def experiments(project_id: int | None = None):
     with database() as db:
-        rows = db.execute("SELECT id, version, body, project_id FROM experiments WHERE (? IS NULL OR project_id=?) ORDER BY id DESC", (project_id,project_id))
+        rows = db.execute("SELECT id, version, body, project_id FROM experiments WHERE (%s::int IS NULL OR project_id=%s) ORDER BY id DESC", (project_id,project_id))
         return [dict(id=i, version=v, project_id=pid, **Experiment.model_validate_json(body).model_dump())
                 for i, v, body, pid in rows]
 
@@ -56,8 +35,8 @@ def experiments(project_id: int | None = None):
 def create(item: Experiment):
     with database() as db:
         pid = resolve_project(db,item.project)
-        cur = db.execute("INSERT INTO experiments(body,project_id) VALUES (?,?)", (item.model_dump_json(),pid))
-        return {"id": cur.lastrowid, "version": 1, "project_id":pid}
+        cur = db.execute("INSERT INTO experiments(body,project_id) VALUES (%s,%s) RETURNING id", (item.model_dump_json(),pid))
+        return {"id": cur.fetchone()[0], "version": 1, "project_id":pid}
 
 
 def check(cur):
@@ -69,9 +48,9 @@ def check(cur):
 def update(key: int, item: Experiment, version: int = Query(ge=1)):
     with database() as db:
         pid = resolve_project(db,item.project)
-        if db.execute("SELECT 1 FROM hypothesis_experiments WHERE experiment_id=? AND project_id<>?",(key,pid)).fetchone():
+        if db.execute("SELECT 1 FROM hypothesis_experiments WHERE experiment_id=%s AND project_id<>%s",(key,pid)).fetchone():
             raise HTTPException(409,"该实验已关联假设，请先解除关联再移动")
-        check(db.execute("UPDATE experiments SET body=?,project_id=?,version=version+1 WHERE id=? AND version=?",
+        check(db.execute("UPDATE experiments SET body=%s,project_id=%s,version=version+1 WHERE id=%s AND version=%s",
                          (item.model_dump_json(), pid, key, version)))
         return {"id": key, "version": version + 1,"project_id":pid}
 
@@ -79,8 +58,8 @@ def update(key: int, item: Experiment, version: int = Query(ge=1)):
 @router.delete("/{key}")
 def remove(key: int, version: int = Query(ge=1)):
     with database() as db:
-        check(db.execute("DELETE FROM experiments WHERE id=? AND version=?", (key, version)))
-        db.execute("DELETE FROM feishu_links WHERE experiment=?", (key,))
+        check(db.execute("DELETE FROM experiments WHERE id=%s AND version=%s", (key, version)))
+        db.execute("DELETE FROM feishu_links WHERE experiment=%s", (key,))
         return {"deleted": key}
 
 @router.post("/preview")
@@ -93,7 +72,7 @@ def preview(item: Experiment):
 @router.get("/{key}/feishu")
 def status(key: int):
     with database() as db:
-        row = db.execute("SELECT document,published FROM feishu_links WHERE experiment=?", (key,)).fetchone()
+        row = db.execute("SELECT document,published FROM feishu_links WHERE experiment=%s", (key,)).fetchone()
         return {"configured": all(os.getenv(k,"").strip() for k in
                 ("FEISHU_APP_ID","FEISHU_APP_SECRET","FEISHU_FOLDER_TOKEN")),
                 "document": row[0] if row else None, "published": row[1] if row else 0}

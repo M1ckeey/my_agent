@@ -1,3 +1,4 @@
+from tests.pg_fixture import isolate
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,11 +12,7 @@ from web_app import app
 
 class DocsTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        db = patch("experiments.DB", Path(tmp.name)/"test.db")
-        db.start()
-        self.addCleanup(db.stop)
+        isolate(self)
         self.client = TestClient(app, headers={"X-Workspace":"research"})
         self.url = "/api/experiments"
         self.body = dict(title="基线", project="Test", day="2026-01-01", status="进行中",

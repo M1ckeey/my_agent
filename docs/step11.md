@@ -48,7 +48,7 @@ python web_app.py
 
 | 文件 | 内容 |
 | --- | --- |
-| `papers.sqlite3` | 当前订阅、检查时间、状态、历史简报和论文摘要 |
+| `loom_workspace.digest_settings / digest_reports` | 当前订阅、检查时间、状态、历史简报和论文摘要 |
 | `YYYY-MM-DD-编号.md` | 可独立阅读和导出的日报，包含摘要摘录、arXiv 与 PDF 链接 |
 | `pdf/` | 开启下载后保存的版本化 PDF，已存在的文件会跳过 |
 

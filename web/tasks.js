@@ -142,7 +142,7 @@ $('form').onsubmit=e=>{
 }
 // The chat sidebar folds a recovery chain into one turn. Here each attempt stays visible.
 const runNames={running:'运行中',cancelled:'已取消',failed:'失败',interrupted:'已中断',done:'已完成'}
-const eventNames={run_started:'启动任务',run_recovered:'从检查点恢复',before_model:'请求模型前保存检查点',
+const eventNames={memory_recall:'召回已确认记忆',memory_candidate:'生成候选记忆',run_started:'启动任务',run_recovered:'从检查点恢复',before_model:'请求模型前保存检查点',
  model_tools:'模型返回工具请求',tool_call:'调用工具',tool_result:'工具返回',after_tools:'工具回合结束，保存检查点',
  answer:'生成回答',done:'执行完成',failed:'执行失败',cancelled:'执行取消',interrupted:'服务中断'}
 let records=[],activeRun,runTimer,runVersion=0
@@ -245,7 +245,7 @@ function paintRun({run:r,events,checkpoint}){
  add(root,'p',checkpoint?date(checkpoint.updated_at)+' · '+(eventNames[checkpoint.phase]||'旧版快照')+' · 第 '+checkpoint.sequence+' 步':'尚未保存')
  add(root,'h3','执行时间线')
  for(const e of events){
-  const text=[new Date(e.event_time).toLocaleTimeString('zh-CN'),e.step?'第 '+e.step+' 步':'',eventNames[e.type]||e.type,e.tool,
+  const text=[new Date(e.event_time).toLocaleTimeString('zh-CN'),e.step?'第 '+e.step+' 步':'',eventNames[e.type]||e.type,e.tool,e.memory_ids?.length?e.memory_ids.length+" 条":"",
    e.tokens?e.tokens+' Tokens':'',e.decision==='skip'?'跳过工具':e.decision==='retry'?'确认重试':'',e.inherited?'沿用上次结果':''].filter(Boolean)
   add(root,'p',text.join(' · ')).className='eventLine'
  }

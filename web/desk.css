@@ -116,3 +116,9 @@ body.desk{display:flex;flex-direction:column;background:#f6f6fb;color:#20233d;--
  .desk .mast nav :is(a,button){font-size:clamp(12px,3.5vw,14px);padding-inline:3px}
  #session #title{flex:1}
 }
+
+@media(min-width:801px) and (max-width:1120px){
+ .mast nav{gap:3px}
+ .mast nav :is(a,button){padding-inline:6px;font-size:14px}
+}
+@media(max-width:440px){.desk .mast nav :is(a,button){font-size:12px;padding-inline:2px}}

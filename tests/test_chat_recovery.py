@@ -64,7 +64,7 @@ class Recovery(unittest.TestCase):
         self.start()
         self.wait("failed")
         with chat_store.connect() as db:
-            phases=[r["phase"] for r in db.execute("SELECT data_json->>'phase' AS phase FROM loomind_run_checkpoints")]
+            phases=[r["phase"] for r in db.execute("SELECT data_json->>'phase' AS phase FROM loom_run_checkpoints")]
         self.assertEqual(phases,["before_model"])
         old=self.url
         events=self.client.get(old+"/events").json()["events"]
@@ -108,7 +108,7 @@ class Recovery(unittest.TestCase):
         self.start()
         self.assertEqual(self.wait("failed")["uncertain"],"write")
         with chat_store.connect() as db:
-            db.execute("UPDATE loomind_chat_runs SET status='running'")
+            db.execute("UPDATE loom_chat_runs SET status='running'")
         self.wait("interrupted")
         self.assertEqual(self.client.post(self.url+"/resume").status_code,409)
         response=self.client.post(self.url+"/resume?decision=skip")
@@ -170,18 +170,48 @@ with patch("agent.loop.call_llm",side_effect=model),patch("agent.loop.run_tool",
         self.assertEqual([r["recovered_from_run_id"] for r in rows],[str(second),str(first),None])
         self.assertEqual(len(self.client.get("/api/conversations").json()[0]["turns"]),1)
         with chat_store.connect() as db:
-            self.assertEqual(db.execute("SELECT count(*) n FROM loomind_run_checkpoints").fetchone()["n"],3)
-            self.assertEqual(db.execute("SELECT status FROM loomind_runs WHERE id=%s",(self.key,)).fetchone()["status"],"completed")
+            self.assertEqual(db.execute("SELECT count(*) n FROM loom_run_checkpoints").fetchone()["n"],3)
+            self.assertEqual(db.execute("SELECT status FROM loom_runs WHERE id=%s",(self.key,)).fetchone()["status"],"completed")
 
     def test_previous_tables(self):
         from psycopg.types.json import Jsonb
         with psycopg.connect(chat_store.url()) as db:
             db.execute(chat_store.DDL.split("ALTER TABLE")[0])
-            db.execute("""INSERT INTO loomind_chat_runs(id,session_id,question,skill,budget,engine,status)
+            db.execute("""INSERT INTO loom_chat_runs(id,session_id,question,skill,budget,engine,status)
                        VALUES (%s,%s,'old','','8','react','failed')""",(self.key,self.session))
             for turn in (1,2):
-                db.execute("INSERT INTO loomind_chat_checkpoints(run_id,payload) VALUES(%s,%s)",
+                db.execute("INSERT INTO loom_chat_checkpoints(run_id,payload) VALUES(%s,%s)",
                            (self.key,Jsonb(dict(phase="before_model",turn=turn))))
         with chat_store.connect() as db:
-            self.assertEqual(db.execute("SELECT sequence FROM loomind_run_checkpoints").fetchall(),[{"sequence":2}])
-            self.assertEqual(db.execute("SELECT count(*) n FROM loomind_chat_checkpoints").fetchone()["n"],2)
+            self.assertEqual(db.execute("SELECT sequence FROM loom_run_checkpoints").fetchall(),[{"sequence":2}])
+            self.assertEqual(db.execute("SELECT count(*) n FROM loom_chat_checkpoints").fetchone()["n"],2)
+
+    def test_memory_across_sessions(self):
+        self.model.return_value=Message("ok",None)
+        def send(question):
+            self.key=uuid4()
+            self.url="/api/runs/"+str(self.key)
+            response=self.client.put(self.url,params={"session":str(uuid4())},json={"question":question})
+            self.assertEqual(response.status_code,202,response.text)
+            self.wait("done")
+            return self.model.call_args.args[2][1]["content"]
+        send("请记住，我喜欢先看消融实验")
+        url="/api/memory"
+        item=self.client.get(url).json()["entries"][0]
+        self.assertEqual(item["status"],"pending")
+        self.assertEqual(item["source_run_id"],str(self.key))
+        self.assertNotIn("消融实验",send("怎么分析这篇文章"))
+        rowurl=url+"/"+item["id"]
+        item["status"]="active"
+        entry=self.client.put(rowurl,json=item).json()["entries"][0]
+        self.assertEqual(self.client.put(rowurl,json=item).status_code,409)
+        self.assertIn("消融实验",send("怎么分析这篇文章"))
+        events=self.client.get(self.url+"/events").json()["events"]
+        self.assertTrue(any(e["type"]=="memory_recall" for e in events))
+        self.client.put(rowurl,json={**entry,"status":"archived"})
+        self.client.post(url,json={"kind":"note","content":"VLN 评测参考 SPL"})
+        self.assertNotIn("SPL",send("怎么分析这篇文章"))
+        self.assertIn("SPL",send("VLN 怎么评测"))
+        self.assertEqual(self.model.call_count,5)
+        self.assertEqual(self.client.post(url,json={"kind":"core","content":"密码 test"}).status_code,422)
+        self.assertEqual(self.client.delete(rowurl,params={"version":3}).status_code,200)

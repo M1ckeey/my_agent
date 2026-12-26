@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆 · Loom</title><link rel="icon" href="/static/mark.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/desk.css">
+<link rel="stylesheet" href="/static/tasks.css"><link rel="stylesheet" href="/static/memory.css"><script defer src="/static/memory.js"></script></head>
+<body class="desk subpage">
+<div class="mast">
+  <a class="brand" href="/"><img src="/static/mark.svg" alt="">Loom</a>
+  <nav aria-label="工作台导航">
+    <a href="/">工作台</a>
+    <a id="chatNav" href="/#chat">对话</a>
+    <a href="/tasks">运行</a>
+    <a href="/projects">科研项目</a>
+    <a href="/papers">论文日报</a>
+    <a href="/memory" aria-current="page">记忆</a>
+    <a href="/?lab">实验记录</a>
+  </nav>
+  <span></span>
+</div>
+<main><div class="wrap">
+ <div class="row"><h1>长期记忆</h1><span id="usage"></span></div>
+ <p class="note">核心记忆随每次新对话请求发送给已配置的模型。按需召回的笔记只在匹配时使用。记忆跨会话共享，请勿保存密钥和敏感数据。</p>
+ <form>
+   <label for="content">记忆内容</label>
+   <textarea id="content" maxlength="400" required placeholder="例如，阅读论文时优先分析消融实验。"></textarea>
+   <div class="row"><select id="kind" aria-label="使用方式"><option value="core">核心记忆</option><option value="note">按需召回</option></select>
+   <div class="row"><button type="button" id="reset" hidden>取消</button><button class="primary" id="save">保存记忆</button></div></div>
+ </form>
+ <p id="error" role="alert"></p>
+ <div class="row"><div id="tabs" class="paneTabs"></div><input id="search" type="search" placeholder="搜索记忆" aria-label="搜索记忆"></div>
+ <p class="note">在聊天中以「请记住」开头，任务完成后会生成候选记忆。审核确认后才会在后续对话中使用。</p>
+ <div id="entries"></div>
+ <p id="path"></p>
+</div></main></body></html>

@@ -1,3 +1,4 @@
+from tests.pg_fixture import isolate
 import json
 from pathlib import Path
 import sqlite3
@@ -17,14 +18,13 @@ class ProjectTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        patcher = patch("experiments.DB", Path(tmp.name)/"test.sqlite3")
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        isolate(self)
+        self.path = Path(tmp.name)/"experiments.sqlite3"
         self.client = TestClient(app, headers={"X-Workspace":"research"})
         self.item = dict(title="A",project="VLN",day="2026-12-01",status="已完成",document="记录")
 
     def test_old_db(self):
-        db = sqlite3.connect(experiments.DB)
+        db = sqlite3.connect(self.path)
         db.executescript("""CREATE TABLE experiments(id INTEGER PRIMARY KEY AUTOINCREMENT,
             version INTEGER NOT NULL DEFAULT 1,body TEXT NOT NULL);
             CREATE TABLE feishu_links(experiment INTEGER PRIMARY KEY,document TEXT,published INTEGER);
@@ -34,6 +34,8 @@ class ProjectTests(unittest.TestCase):
         db.commit()
         db.close()
         for _ in range(2):
+            from migrate_postgres import migrate
+            migrate(self.path.parent)
             records=self.client.get("/api/projects").json()
             self.assertEqual(len(records),1)
             self.assertEqual(records[0]["experiments"],2)

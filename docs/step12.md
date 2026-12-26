@@ -28,7 +28,7 @@ erDiagram
     research_runs ||--|| reports : produces
 ```
 
-[迁移脚本](../project_schema.py) 复用实验库 experiments.sqlite3。首次连接按已有项目名称去除首尾空格后分组，区分大小写。通过 SQLite 事务、外键、复合唯一键和触发器约束项目归属，版本由 PRAGMA user_version 管理。实验 JSON 仍保留原名称以兼容飞书和旧接口。跨项目误关联会返回 409。删除实验会清除其假设关联，保留假设本身。
+[迁移脚本](../project_schema.py) 使用 PostgreSQL 的 loom_workspace schema，通过事务和复合外键维护项目关联。实验 JSON 仍保留原名称以兼容飞书和旧接口。跨项目误关联会返回 409。删除实验会清除其假设关联，保留假设本身。
 
 [接口实现](../projects.py) 提供项目列表、详情、创建、修改、笔记、假设、记忆、论文和问答归档。仅供本地单用户，项目归属不是用户权限边界。运行 `python -m unittest tests.test_projects tests.test_experiments tests.test_feishu_docs -v` 检查迁移和关系约束。部署到另一台电脑前请先关闭服务并备份原库。
 

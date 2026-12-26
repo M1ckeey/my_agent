@@ -5,7 +5,7 @@ import json
 import logging
 import os
 import re
-import sqlite3
+import project_schema
 import threading
 import time
 import urllib.request
@@ -64,25 +64,15 @@ def matches(title, keywords):
 @contextmanager
 def database():
     ROOT.mkdir(parents=True,exist_ok=True)
-    db=sqlite3.connect(ROOT/"papers.sqlite3",timeout=10)
-    db.row_factory=sqlite3.Row
-    try:
-        with db:
-            db.executescript("""
-            CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY, config TEXT, due INTEGER,
-              checked INTEGER, last_day TEXT, status TEXT DEFAULT '', failures INTEGER DEFAULT 0);
-            CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, topic TEXT,
-              keywords TEXT, day TEXT, body TEXT, UNIQUE(topic,keywords,day));
-            """)
-            db.execute("INSERT OR IGNORE INTO settings(id,config) VALUES(1,?)",(Settings().model_dump_json(),))
-            yield db
-    finally:
-        db.close()
+    with project_schema.database(as_dict=True) as db:
+        db.execute("INSERT INTO digest_settings(id,config) VALUES(1,%s) ON CONFLICT DO NOTHING",
+                   (Settings().model_dump_json(),))
+        yield db
 
 
 def get_state():
     with database() as db:
-        state=dict(db.execute("SELECT * FROM settings").fetchone())
+        state=dict(db.execute("SELECT * FROM digest_settings").fetchone())
     state["config"]=json.loads(state["config"])
     return state
 
@@ -235,7 +225,7 @@ def process(cfg,last_day,now):
     count=0
     for day,items in sorted(catalog.items()):
         with database() as db:
-            row=db.execute("SELECT id,body FROM reports WHERE topic=? AND keywords=? AND day=?",
+            row=db.execute("SELECT id,body FROM digest_reports WHERE topic=%s AND keywords=%s AND day=%s",
                            (cfg.topic,cfg.keywords,str(day))).fetchone()
         old=json.loads(row["body"]) if row else {}
         cached={p["paper"]:p for p in old.get("papers",[])}
@@ -261,11 +251,11 @@ def process(cfg,last_day,now):
         data=dict(day=str(day),topic=cfg.topic,summary=summary,papers=papers,
                   scope="按 arXiv 公告日期和标题筛选 · "+", ".join(CATEGORIES)+" · "+cfg.keywords)
         with database() as db:
-            db.execute("""INSERT INTO reports(topic,keywords,day,body) VALUES(?,?,?,?)
+            db.execute("""INSERT INTO digest_reports(topic,keywords,day,body) VALUES(%s,%s,%s,%s)
                           ON CONFLICT(topic,keywords,day) DO UPDATE SET body=excluded.body""",
                        (cfg.topic,cfg.keywords,str(day),json.dumps(data,ensure_ascii=False)))
-            rid=db.execute("SELECT id FROM reports WHERE topic=? AND keywords=? AND day=?",
-                           (cfg.topic,cfg.keywords,str(day))).fetchone()[0]
+            rid=db.execute("SELECT id FROM digest_reports WHERE topic=%s AND keywords=%s AND day=%s",
+                           (cfg.topic,cfg.keywords,str(day))).fetchone()["id"]
             (ROOT/f"{day}-{rid}.md").write_text(markdown(data),encoding="utf-8")
         if day==yesterday:
             count=len(papers)
@@ -291,7 +281,7 @@ def tick():
             status="检查未完成："+reason
             due=int(time.time())+min(21600,900*2**min(5,failures-1)) if cfg.enabled else None
         with database() as db:
-            db.execute("UPDATE settings SET due=?,checked=?,last_day=?,status=?,failures=?",
+            db.execute("UPDATE digest_settings SET due=%s,checked=%s,last_day=%s,status=%s,failures=%s",
                        (due,int(time.time()),day,status,failures))
     finally:
         busy.release()
@@ -329,7 +319,7 @@ def page():
 def index():
     state=get_state()
     with database() as db:
-        state["issues"]=[dict(r) for r in db.execute("SELECT id,day,topic FROM reports ORDER BY day DESC,id DESC")]
+        state["issues"]=[dict(r) for r in db.execute("SELECT id,day,topic FROM digest_reports ORDER BY day DESC,id DESC")]
     return dict(**state,running=busy.locked(),folder=str(ROOT))
 
 
@@ -342,8 +332,8 @@ def configure(config: Settings):
         reset=(previous["topic"],previous["keywords"])!=(config.topic,config.keywords)
         due=next_time(config,datetime.now()) if config.enabled else None
         with database() as db:
-            db.execute("""UPDATE settings SET config=?,due=?,failures=0,
-                       last_day=CASE WHEN ? THEN NULL ELSE last_day END,status='设置已更新'""",
+            db.execute("""UPDATE digest_settings SET config=%s,due=%s,failures=0,
+                       last_day=CASE WHEN %s THEN NULL ELSE last_day END,status='设置已更新'""",
                        (config.model_dump_json(),due,reset))
     finally:
         busy.release()
@@ -356,7 +346,7 @@ def check_now():
     if busy.acquire(blocking=False):
         try:
             with database() as db:
-                db.execute("UPDATE settings SET due=?,status='等待检查'",(int(time.time()),))
+                db.execute("UPDATE digest_settings SET due=%s,status='等待检查'",(int(time.time()),))
         finally:
             busy.release()
         wake.set()
@@ -366,10 +356,10 @@ def check_now():
 @router.get("/api/papers/{rid}")
 def report(rid:int,download_md:bool=False):
     with database() as db:
-        row=db.execute("SELECT body FROM reports WHERE id=?",(rid,)).fetchone()
+        row=db.execute("SELECT body FROM digest_reports WHERE id=%s",(rid,)).fetchone()
     if not row:
         raise HTTPException(404,"未找到日报")
-    data=json.loads(row[0])
+    data=json.loads(row["body"])
     if download_md:
         path=ROOT/f"{data['day']}-{rid}.md"
         if not path.exists():

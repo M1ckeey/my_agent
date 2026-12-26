@@ -1,0 +1,8 @@
+#path{overflow-wrap:anywhere;color:#676b85;font-size:13px}
+#search,#kind{font:inherit;max-width:100%;background:white;color:inherit;padding:9px 13px;border:1px solid var(--edge);border-radius:10px}
+#entries a{font-size:13px;color:var(--accent)}
+#entries h3{margin:18px 0;font-weight:500;white-space:pre-wrap}
+#tabs{flex-wrap:wrap}
+#reset[hidden]{display:none}
+.note{line-height:1.8;font-size:14px;color:#616582}
+@media(max-width:600px){#tabs button{font-size:13px;padding-inline:5px}}

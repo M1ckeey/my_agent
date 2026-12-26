@@ -14,6 +14,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent.loop import run_agent
 import chat_store
+import memory_api
+from agent import memory
 import paper_digest
 import projects
 import research_tasks
@@ -21,13 +23,14 @@ from experiments import router as experiment_router
 from tools.research import catalog, servers
 
 WEB = Path(__file__).parent / "web"
-app = FastAPI(lifespan=paper_digest.lifespan, title="Loomind", docs_url=None, redoc_url=None)
+app = FastAPI(lifespan=paper_digest.lifespan, title="Loom", docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 app.include_router(experiment_router)
 app.include_router(paper_digest.router)
 app.include_router(projects.router)
 app.include_router(research_tasks.router)
+app.include_router(memory_api.router)
 busy = Lock()
 markdown = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
 
@@ -93,7 +96,7 @@ def chat(query: Query):
     return run_research(query)
 
 
-def run_research(query, progress=None, *, runtime=None, engine=None):
+def run_research(query, progress=None, *, runtime=None, engine=None, background=""):
     instructions = []
     question = query.question.strip()
     if not question:
@@ -107,6 +110,8 @@ def run_research(query, progress=None, *, runtime=None, engine=None):
             raise HTTPException(422, "技能不存在，请刷新页面")
         executor = entry.executor
         instructions.append(f"请采用以下科研流程：\n{entry.instructions}")
+    if background:
+        instructions.append(background)
     if query.history:
         context = "\n".join(f"用户：{t.question}\n助手：{t.answer}" for t in query.history)
         instructions.append(f"历史对话（仅作参考）\n{context[-12000:]}")
@@ -184,7 +189,30 @@ def build_turn(query=None):
 
         def execute(run, snapshot, decision):
             runtime = dict(checkpoint=run.save, snapshot=snapshot, uncertain=decision) if engine=="react" else None
-            return run_research(request, run.progress, runtime=runtime, engine=engine)
+            recalled = []
+            if not snapshot:
+                try:
+                    with run.db.transaction():
+                        recalled = memory.recall(run.db, request.question)
+                        if recalled:
+                            chat_store.event(run.db, run.key, "memory_recall",
+                                             ids=[str(row["id"]) for row in recalled])
+                except Exception as exc:
+                    memory.log.warning("Memory lookup unavailable: %s", type(exc).__name__)
+                    recalled = []
+            result = run_research(request, run.progress, runtime=runtime, engine=engine,
+                                  background=memory.context(recalled))
+            if recalled:
+                result["memory_count"] = len(recalled)
+            try:
+                with run.db.transaction():
+                    candidate = memory.propose(run.db, run.key, request.question)
+                    if candidate:
+                        chat_store.event(run.db, run.key, "memory_candidate", ids=[candidate])
+                        result["memory_candidate"] = candidate
+            except Exception as exc:
+                memory.log.warning("Memory proposal unavailable: %s", type(exc).__name__)
+            return result
         return execute
     return build
 

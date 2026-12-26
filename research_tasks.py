@@ -30,7 +30,7 @@ def page():
 
 @contextmanager
 def storage(owner=None):
-    if os.getenv("RESEARCH_CHECKPOINT_BACKEND", "memory").lower() == "memory":
+    if os.getenv("RESEARCH_CHECKPOINT_BACKEND", "postgres").lower() == "memory":
         yield memory
         return
     with open_checkpointer(thread_lock=owner) as saver:
