@@ -68,6 +68,8 @@ def run_agent(
     checkpoint=None,
     snapshot=None,
     uncertain=None,
+    memory_refs=None,
+    read_memory=None,
 ) -> AgentState:
     """跑一轮 ReAct，返回结束时的状态。
 
@@ -103,7 +105,10 @@ def run_agent(
 
     client = get_client()
     model = model or os.getenv("LLM_MODEL", "deepseek-v4-flash")
-    tools = to_openai_tools()
+    tools = list(to_openai_tools())
+    if memory_refs and read_memory:
+        from agent.memory import READ_TOOL
+        tools.append(READ_TOOL)
     compactor = ConversationCompactor(
         summary_builder=ConversationCompactor.llm_summary_builder(model),
     )
@@ -115,7 +120,7 @@ def run_agent(
             checkpoint(dict(version=1, phase=phase, turn=turn, model=model,
                             max_steps=max_steps, retries=reactive_retries,
                             state=asdict(state), pending=[asdict(c) for c in pending],
-                            thought=thought, compact=compact))
+                            thought=thought, compact=compact, memory_refs=memory_refs))
 
     def apply_calls(calls, thought, turn, compact=False, ambiguous=False, replay=False):
         for index, call in enumerate(calls):
@@ -133,7 +138,10 @@ def run_agent(
                 observation = str(blocked)
             else:
                 save("inflight", turn, remaining, thought, compact)
-                observation = run_tool(call.function.name, call.function.arguments)
+                if call.function.name == "memory_read":
+                    observation = read_memory(call.function.arguments) if read_memory else "无可用记忆"
+                else:
+                    observation = run_tool(call.function.name, call.function.arguments)
             state.messages.append({"role":"tool", "tool_call_id":call.id, "content":observation})
             compact = compact or call.function.name == "compact"
             if blocked is None:

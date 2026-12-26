@@ -189,21 +189,29 @@ def build_turn(query=None):
 
         def execute(run, snapshot, decision):
             runtime = dict(checkpoint=run.save, snapshot=snapshot, uncertain=decision) if engine=="react" else None
-            recalled = []
+            background, refs, ids = "", (snapshot or {}).get("memory_refs") or {}, []
             if not snapshot:
                 try:
                     with run.db.transaction():
-                        recalled = memory.recall(run.db, request.question)
-                        if recalled:
-                            chat_store.event(run.db, run.key, "memory_recall",
-                                             ids=[str(row["id"]) for row in recalled])
+                        if engine == "react":
+                            background, refs, ids = memory.prepare(run.db)
+                        else:
+                            recalled = memory.recall(run.db,request.question)
+                            background = memory.context(recalled)
+                            ids = [str(r["id"]) for r in recalled]
+                        if ids:
+                            chat_store.event(run.db,run.key,"memory_recall",ids=ids)
                 except Exception as exc:
-                    memory.log.warning("Memory lookup unavailable: %s", type(exc).__name__)
-                    recalled = []
+                    memory.log.warning("Memory lookup unavailable: %s",type(exc).__name__)
+                    background, refs, ids = "", {}, []
+            if runtime is not None:
+                runtime.update(memory_refs=refs, read_memory=lambda args: memory.read(run.db,refs,args,run.key))
             result = run_research(request, run.progress, runtime=runtime, engine=engine,
-                                  background=memory.context(recalled))
-            if recalled:
-                result["memory_count"] = len(recalled)
+                                  background=background)
+            if ids:
+                result["memory_count"] = len(ids)
+            if engine == "react":
+                run.after_success = lambda: memory.schedule(run.key,request.question,result["answer"])
             try:
                 with run.db.transaction():
                     candidate = memory.propose(run.db, run.key, request.question)

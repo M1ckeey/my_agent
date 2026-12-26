@@ -155,6 +155,7 @@ $('#mcp').onclick=async()=>{
 }
 $('#settings').onclick=$('#model').onclick=()=>{
  show('工作台设置','模型　'+(info.model||'未知')+'\n密钥　'+(info.ready?'已配置':'未配置')+'\n在 .env 修改 LLM_MODEL、LLM_API_KEY 和 LLM_BASE_URL 后重启。\n\n'+('对话与普通任务检查点保存在 PostgreSQL，清除操作会影响共用此数据库的所有浏览器。')+'清除历史不会删除项目归档。追问会附带最近 4 轮，最多 12000 字符。')
+ node($('#details'),'a','管理按需笔记').href='/memory?view=notes#pending'
  node($('#details'),'button','清除对话历史').onclick=async()=>{
   if(waiting||!initialized||!confirm('确认删除数据库中全部对话和普通任务检查点？此操作无法撤销。'))return
   try{

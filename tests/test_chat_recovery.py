@@ -35,6 +35,7 @@ class Recovery(unittest.TestCase):
         self.key=uuid4()
         self.url="/api/runs/"+str(self.key)
         self.session=uuid4()
+        self.enterContext(patch.dict(os.environ,LOOM_REFLECTION="0"))
         self.model=self.enterContext(patch("agent.loop.call_llm"))
         self.tool=self.enterContext(patch("agent.loop.run_tool",return_value="evidence"))
 
@@ -209,9 +210,34 @@ with patch("agent.loop.call_llm",side_effect=model),patch("agent.loop.run_tool",
         events=self.client.get(self.url+"/events").json()["events"]
         self.assertTrue(any(e["type"]=="memory_recall" for e in events))
         self.client.put(rowurl,json={**entry,"status":"archived"})
-        self.client.post(url,json={"kind":"note","content":"VLN 评测参考 SPL"})
+        self.client.post(url,json={"kind":"note","title":"导航指标","summary":"评测约定","content":"VLN 评测参考 SPL"})
         self.assertNotIn("SPL",send("怎么分析这篇文章"))
-        self.assertIn("SPL",send("VLN 怎么评测"))
-        self.assertEqual(self.model.call_count,5)
+        self.model.side_effect = [
+            Message("",[ToolCall("read1",FunctionCall("memory_read",'{"ids":["M001"]}'))]),
+            Message("ok",None)]
+        self.assertIn("导航指标",send("VLN 怎么评测"))
+        self.assertIn("SPL",self.model.call_args.args[2][-1]["content"])
+        self.assertIn("memory_read",[t["function"]["name"] for t in self.model.call_args.args[3]])
+        self.assertEqual(self.model.call_count,6)
         self.assertEqual(self.client.post(url,json={"kind":"core","content":"密码 test"}).status_code,422)
         self.assertEqual(self.client.delete(rowurl,params={"version":3}).status_code,200)
+
+    def test_reflection_and_stale_index(self):
+        from agent import memory
+        self.model.return_value = Message("ok",None)
+        self.start()
+        self.wait("done")
+        reply = Message('[{"title":"环境","summary":"实验机器","content":"使用 V100","evidence":"V100"}]',None)
+        with patch("agent.llm.call_llm",return_value=reply):
+            memory.reflect(self.key,"实验环境使用 V100","ok")
+        item = self.client.get("/api/memory").json()["entries"][0]
+        self.assertEqual(item["status"],"pending")
+        path = "/api/memory/"+item["id"]
+        with chat_store.connect() as db:
+            self.assertFalse(memory.prepare(db)[1])
+            item = self.client.put(path,json={**item,"status":"active"}).json()["entries"][0]
+            prompt,refs,_ = memory.prepare(db)
+            self.assertIn("实验机器",prompt)
+            self.assertNotIn("V100",prompt)
+            self.assertEqual(self.client.put(path,json={**item,"status":"archived"}).status_code,200)
+            self.assertNotIn("V100",memory.read(db,refs,'{"ids":["M001"]}',self.key))

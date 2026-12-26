@@ -337,6 +337,8 @@ class Run:
                     updated=now(),completed_at=now(),stop_reason=%s,progress=NULL WHERE id=%s""",
                     (state,Jsonb(result) if result else None,detail,state,self.key))
                 event(self.db,self.key,state)
+            if state == "done" and getattr(self,"after_success",None):
+                self.after_success()
 
 
 def launch(key, build, *, session=None, query=None, engine=None, decision=None):

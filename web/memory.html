@@ -18,12 +18,14 @@
   <span></span>
 </div>
 <main><div class="wrap">
- <div class="row"><h1>长期记忆</h1><span id="usage"></span></div>
- <p class="note">核心记忆随每次新对话请求发送给已配置的模型。按需召回的笔记只在匹配时使用。记忆跨会话共享，请勿保存密钥和敏感数据。</p>
+ <div class="row"><h1>核心记忆</h1><span id="usage"></span></div>
+ <p class="note">核心记忆随每次新对话请求发送给已配置的模型。记忆跨会话共享，请勿保存密钥和敏感数据。</p>
  <form>
-   <label for="content">记忆内容</label>
+   <div id="metadata" hidden><label for="title">笔记标题</label><input id="title" maxlength="40" placeholder="留空时索引显示正文前16字">
+   <label for="summary">索引摘要</label><input id="summary" maxlength="80" placeholder="何时需要读取这条笔记？">
+   </div><label for="content">记忆内容</label>
    <textarea id="content" maxlength="400" required placeholder="例如，阅读论文时优先分析消融实验。"></textarea>
-   <div class="row"><select id="kind" aria-label="使用方式"><option value="core">核心记忆</option><option value="note">按需召回</option></select>
+   <div class="row">
    <div class="row"><button type="button" id="reset" hidden>取消</button><button class="primary" id="save">保存记忆</button></div></div>
  </form>
  <p id="error" role="alert"></p>
