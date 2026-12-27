@@ -1,0 +1,7 @@
+{
+  "cap": 16000,
+  "scope": "cumulative provider input + output, reject overshoot",
+  "calibration": "CrossAudit100",
+  "seed_offset": 3000,
+  "policy": "130336edc855ee1f7132798e87c59cefece5bc52b165065efbbb76ad615bc2cd"
+}

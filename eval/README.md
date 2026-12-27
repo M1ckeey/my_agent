@@ -1,5 +1,7 @@
 # Research Agent 评测计划
 
+[Budget100 固定预算对照实验与逐题结果](budget100.md)
+
 本目录用于保存固定题集、评测脚本和评测说明。**8 道题目已获用户审核保留并完成首次试跑；预期子问题与参考说明仍待逐项校准，正式基线尚未建立。**首轮结果与局限见 [首轮评测记录](first-evaluation.md)。现有单元测试验证代码行为；这里规划的评测用于衡量真实研究任务的输出质量。运行轨迹的约定见 [Harness 文档](../docs/harness.md)。
 
 固定题目的入选条件、首批覆盖范围和人工校准步骤见 [题集选题规则](dataset-selection.md)。审核过程见 [研究题目候选](dataset-candidates.md)；当前题目和审核状态分别见 [dataset.jsonl](dataset.jsonl)、[dataset-meta.json](dataset-meta.json)。

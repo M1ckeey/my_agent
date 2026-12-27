@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom · 科研任务对照实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7fb;color:#232642;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1060px;margin:auto;padding:36px 20px 80px}
+nav{display:flex;align-items:center;gap:10px;color:#6152ca;font-weight:600}nav b{font:bold 25px Georgia}h1{font-size:clamp(25px,4vw,40px);letter-spacing:-1px;line-height:1.25;margin-bottom:8px}p,small{color:#626781}h2{font-size:21px;margin:30px 0 10px}
+#cards,.triplet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px}
+article,details,.panel{background:white;border:1px solid #e1e3ee;border-radius:15px;padding:18px}
+article b{font-size:32px;margin-right:6px}article small{display:block}
+.bar{height:6px;border-radius:6px;background:#ececf6;margin:12px 0;overflow:hidden}.bar div{height:100%;background:#6152ca}
+.panel{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{text-align:right;padding:7px 12px;border-bottom:1px solid #eeeef4}td:first-child,th:first-child{text-align:left}th{font-size:13px;color:#686c87}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}select,input{font:inherit;accent-color:#6152ca}select{border:1px solid #d8dbe7;background:white;padding:7px;border-radius:8px;color:inherit}
+details{padding:12px 16px;margin:8px 0}summary{cursor:pointer;display:flex;gap:12px;flex-wrap:wrap}summary span:first-child{margin-right:auto;font-weight:600}summary:hover{color:#6152ca}.yes{color:#188364}.no{color:#b14028}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f5fc;border-radius:10px;padding:12px;font:13px/1.65 Consolas,monospace}article p{font-size:13px;overflow-wrap:anywhere}.triplet article{padding:12px;min-width:0}#count{margin-left:auto}
+</style>
+<main><nav><b>Loom</b> / 研究评测 · AUDIT 100</nav><h1>核查实验结论，需要多少上下文？</h1>
+<p>100 道合成题 · 10 类任务 · 5 个研究方向 · DeepSeek V4 Flash · 每题最多 5 次模型请求</p>
+<div id="cards"></div><p id="take"></p>
+<h2>各题型通过数</h2><section class="panel"><table><thead><tr><th>每类 10 题</th><th>基础 ReAct</th><th>当前 Loom</th><th>精简实验组</th></tr></thead><tbody></tbody></table></section>
+<h2>逐题核查</h2><div class="filters"><select id="type" aria-label="题型"><option value="">全部题型</option></select><select id="status" aria-label="筛选"><option value="any">至少一组失败</option><option value="all">全部任务</option><option value="basic">基础组失败</option><option value="fixed">当前版失败</option><option value="scoped">精简组失败</option></select><small id="count"></small></div>
+<div id="cases"></div><p>严格通过需读过论文，且方向、差值、实验报告编号和论文行号全部正确。非结构化输出记为失败，未展示自由文本。精简组在看到首轮错误后设计，用于探索，不代表独立泛化结果。Token 为完整轨迹用量，未按缓存折算费用。</p>
+</main><script>
+const data=__PAYLOAD__, arms=['basic','fixed','scoped'],names=['基础 ReAct','当前 Loom','精简实验组'],labels={weighted:'按样本量加权',revision:'版本与撤稿',paired:'配对差中位数',interaction:'双重差分',budget:'延迟预算筛选',relative:'相对增幅',trim:'去极值比较',protocol:'协议与拒答',transfer:'跨域保留率',harmonic:'调和均值'}
+const $=s=>document.querySelector(s)
+function add(parent,tag,text,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
+for(let [i,a] of arms.entries()){
+ const s=data.overall[a],c=add($('#cards'),'article','')
+ add(c,'h3',names[i]);add(c,'b',s.passed+'/100');add(c,'span','严格通过')
+ add(add(c,'div','','bar'),'div','').style.width=s.passed+'%'
+ add(c,'small','平均 '+s.mean_tokens+' Token / 题 · '+s.requests+' 次请求')
+ add(c,'small','方向与差值正确 '+s.all_values+' 题 · 证据齐全 '+s.all_evidence+' 题')
+}
+$('#take').textContent='相对基础组，当前版与精简实验组的总 Token 变化分别为 '+data.paired.slice(0,2).map(x=>-x.token_reduction_pct+'%').join('、')+'。'
+for(let [k,v] of Object.entries(data.by_kind)){
+ let tr=add($('tbody'),'tr','');add(tr,'td',labels[k]);for(let a of arms)add(tr,'td',v[a].passed)
+ $('#type').add(new Option(labels[k],k))
+}
+function show(){
+ let t=$('#type').value,s=$('#status').value,n=0
+ $('#cases').replaceChildren()
+ for(let r of data.tasks){
+ const p=data.trials[r.id]
+ if(t&&t!==r.kind||s==='any'&&arms.every(a=>p[a].passed)||!['all','any'].includes(s)&&p[s].passed)continue
+ n++
+ const d=add($('#cases'),'details',''),summary=add(d,'summary','')
+ add(summary,'span',r.id+' · '+labels[r.kind]+' · '+r.domain)
+ for(let [i,a] of arms.entries())add(summary,'span',names[i]+(p[a].passed?' ✓':' ×'),p[a].passed?'yes':'no')
+ d.ontoggle=()=>{
+ if(!d.open||d.childElementCount>1)return
+ add(d,'p',r.query);add(d,'pre',r.excerpt.trim().split('\n').map((x,j)=>(j+1)+'  '+x).join('\n'))
+ add(d,'pre',r.notes.join('\n'));add(d,'h4','标准答案');add(d,'pre',JSON.stringify(r.gold))
+ let group=add(d,'div','','triplet')
+ for(let [i,a] of arms.entries()){
+ const x=p[a],c=add(group,'article','')
+ add(c,'strong',names[i]);add(c,'small',x.usage.reduce((v,u)=>v+u[2],0)+' Token · '+x.usage.length+' 次请求')
+ add(c,'pre',x.answer||'未返回有效 JSON')
+ add(c,'p',x.tools.map(m=>m[0]).join(' → '))
+ }
+ }
+ }
+ $('#count').textContent=n+' 道题'
+}
+$('#type').onchange=$('#status').onchange=show;show()
+</script></html>

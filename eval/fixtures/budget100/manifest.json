@@ -1,0 +1,15 @@
+{
+  "model": "deepseek-v4-flash",
+  "temperature": 0,
+  "max_calls": 5,
+  "max_output_tokens": 1536,
+  "arms": [
+    "basic",
+    "scoped"
+  ],
+  "primary": [
+    "strict_pass",
+    "total_tokens"
+  ],
+  "fingerprint": "069f771d6d70e2a00ff34f0fad68f016e1092e8dafee6f2d0d83d2dbd2f6c99f"
+}

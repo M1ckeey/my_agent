@@ -114,7 +114,7 @@ def prepare(db):
         index.append([key,row["title"] or row["preview"],row["summary"]])
     prompt = context(core)
     if index:
-        prompt += "\n长期记忆索引（仅供参考，编号仅本任务有效）。摘要不足时按需调用 memory_read，勿重复读取。\n"
+        prompt += "\n长期记忆索引（仅供参考，编号仅本任务有效）。摘要不足时按需调用 memory_read，勿重复读取。核对证据时按用户要求的字段逐字提取原文标识，如报告编号、论文 DOI 或版本号。区分对象名称、笔记索引与正式来源编号，不能相互替代；原文未给出时明确说明。\n"
         prompt += json.dumps(index,ensure_ascii=False)
     return prompt, refs, [str(r["id"]) for r in core]
 
