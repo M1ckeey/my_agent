@@ -1,6 +1,6 @@
-# Budget100 固定预算对照
+# LoomBench · 科研证据核查评测
 
-[逐题证据](budget100-evidence.json) · [交互报告](budget100.html) · [合成题集](fixtures/budget100/dataset.jsonl)
+[逐题证据](budget100-evidence.json) · [交互报告](loombench.html) · [合成题集](fixtures/budget100/dataset.jsonl)
 
 固定 DeepSeek V4 Flash，每题累计输入输出 16,000 Token，最多 5 次请求。预算参考旧实验选定，在相同题型的新数据上验证。两组均按剩余预算提前收尾，超预算判失败。
 

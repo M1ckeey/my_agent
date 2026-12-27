@@ -47,7 +47,7 @@ def render(data,rows):
     with patch.object(grade,"OUT",OUT):
         grade.render(dict(data,offline_budgets={}),rows)
     path = OUT/"comparison.html"
-    html = path.read_text(encoding="utf8").replace("CROSS AUDIT 100","BUDGET 100")
+    html = path.read_text(encoding="utf8").replace("CROSS AUDIT 100","LoomBench").replace("Loom · 科研任务对照实验","LoomBench · 科研证据核查评测")
     html = html.replace("核查实验结论，需要多少上下文？","每题 16,000 Token，能解决多少科研核查任务？")
     html = html.replace("仅评估合成核查任务。","预算参照旧题集选定。新数据沿用相同题型。两组按剩余额度提前收尾，超过预算判失败并计入用量。")
     html = html.replace("add(c,'pre',x.answer", "if(x.stop)add(c,'p',x.stop==='overrun'?'超出预算':'剩余预算不足');add(c,'pre',x.answer")
