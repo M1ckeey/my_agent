@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/loom-banner.png" width="100%" alt="Loom — Weaving Knowledge into Discovery. 编织知识，探索未知。"></p>
+<p align="center"><img src="docs/assets/loom-banner.png" width="100%" alt="Loom — Weaving Ideas into Discovery. 编织思绪，探索未知。"></p>
 
 <p align="center"><strong>一个能够持续感知研究领域动态、理解个人科研知识、辅助实验决策并积累研究经验的个人科研智能体。</strong></p>
 

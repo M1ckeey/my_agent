@@ -4,41 +4,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 document.querySelectorAll('i[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const node=(p,t,v)=>{let e=document.createElement(t);e.textContent=v??'';p.append(e);return e}
 // Draw two bundles of fine threads, leaving the wordmark clear.
-const cloth = $('.hero canvas')
-function weave(){
- const w=cloth.clientWidth, h=cloth.clientHeight
- if(!w||!h)return
- const scale=Math.min(devicePixelRatio,3)
- cloth.width=w*scale;cloth.height=h*scale
- const c=cloth.getContext('2d')
- c.scale(scale,scale)
- const width=w<520?w*.27:Math.max(w*.16,(w-345)/2)
- for(const side of [0,1]){
-  c.save()
-  if(side){c.translate(w,0);c.scale(-1,1)}
-  const gradient=c.createLinearGradient(0,0,width,0)
-  gradient.addColorStop(0,side?'#fa83b2':'#409dff')
-  gradient.addColorStop(.44,side?'#ac63fa':'#625cf5')
-  gradient.addColorStop(.72,'#9162ff82')
-  gradient.addColorStop(1,'#8d6bff00')
-  c.strokeStyle=gradient
-  for(let i=0;i<68;i++){
-   const t=i/67
-   c.beginPath()
-   c.lineWidth=.68
-   c.globalAlpha=.42+.35*Math.sin(t*Math.PI)
-   for(let x=0;x<=width;x+=1.5){
-    const u=x/width
-    const phase=6.2*u+t*2.5+side*2.6
-    const y=h*(.47+.21*Math.cos(phase)+.1*Math.sin(phase*1.8-t*2.4)+.18*(t-.5))
-    c.lineTo(x,y)
-   }
-   c.stroke()
-  }
-  c.restore()
- }
-}
-new ResizeObserver(weave).observe(cloth)
+$('#openJournal').addEventListener('click',()=>$('#experiments').click())
 let info={}, chats=[], initialized=false, current, waiting=false
 const labels={'deep-research':'深度研究','paper-reading':'论文精读','literature-review':'文献综述'}
 const headers={'Content-Type':'application/json','X-Workspace':'research'}
@@ -167,7 +133,7 @@ $('#settings').onclick=$('#model').onclick=()=>{
 function render(){
  const inChat=location.hash==='#chat'||location.hash.startsWith('#chat/')
  document.body.classList.toggle('in-chat',inChat)
- document.title=inChat?'对话 · Loom':'Loom — Weaving Knowledge into Discovery.'
+ document.title=inChat?'对话 · Loom':'Loom — Weaving Ideas into Discovery.'
  const list=$('#history'),search=$('#searchChats').value.toLowerCase().trim()
  list.replaceChildren()
  if(!chats.length)node(list,'p','暂无历史对话')

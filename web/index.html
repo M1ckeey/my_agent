@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loom — Weaving Knowledge into Discovery.</title><link rel="icon" href="/static/mark.svg"><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script><link rel="stylesheet" href="/static/lab.css"><script defer src="/static/lab.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loom — Weaving Ideas into Discovery.</title><link rel="icon" href="/static/mark.svg?v=weave1"><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script><link rel="stylesheet" href="/static/lab.css"><script defer src="/static/lab.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/notebook.css"></head>
 <body class="desk">
 <template id="projectNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M3 5h7l2 3h9v12H3zM3 11h18"/></svg></template>
 <div class="mast">
@@ -27,17 +27,17 @@
 <main>
 <header id="session"><span id="title">科研工作台</span><a id="sessionRuns" hidden>运行记录 ↗</a><button id="fresh">＋ 新对话</button></header>
 <section id="home">
-  <div class="hero">
-    <canvas aria-hidden="true"></canvas>
-    <h1>Loom</h1>
-    <p>Weaving Knowledge into Discovery.</p>
-    <small>编织知识，探索未知。</small>
+  <div class="cover">
+    <small>WEAVING IDEAS INTO DISCOVERY</small>
+    <h1 aria-label="编织思绪，探索未知。">编织思绪，<br>探索未知。</h1>
+    <p>从一篇论文、一则笔记、一次实验出发。<br>把散落的线索，织成下一个研究问题。</p>
   </div>
+  <img class="coverArt" src="/static/weave.svg" alt="三束交织的丝线环绕星球">
 </section>
 <section id="thread" hidden></section>
 <div id="entry">
   <div class="deskRow"><h2>科研对话</h2><button id="model">正在连接</button></div>
-<form><textarea aria-label="研究问题" maxlength="8000" placeholder="输入研究问题，或粘贴论文标题、摘要…" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">日常对话</option></select><select id="stepBudget" aria-label="执行步数上限" title="限制主 Agent 的模型调用次数。"><option value="8">最多 8 步</option><option value="16">最多 16 步</option><option value="24">最多 24 步</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
+<form><textarea aria-label="研究问题" maxlength="8000" placeholder="想把哪些研究线索联系起来？" required></textarea><div class="bar"><i data-i="spark"></i><select aria-label="科研技能"><option value="">日常对话</option></select><select id="stepBudget" aria-label="执行步数上限" title="限制主 Agent 的模型调用次数。"><option value="8">最多 8 步</option><option value="16">最多 16 步</option><option value="24">最多 24 步</option></select><span>Shift + Enter 换行</span><button id="send" aria-label="发送"><i data-i="up"></i></button></div></form>
 <div id="alert" role="status"></div>
 <div class="links"><button id="skills"><i data-i="grid"></i>科研技能</button><button id="mcp"><i data-i="plug"></i>MCP 服务</button></div>
 <div id="shelf"><div class="deskRow"><h2>我的项目</h2><a href="/projects">全部项目 ↗</a></div><div id="myProjects"></div></div>
@@ -47,6 +47,7 @@
   <div id="issueMeta">正在读取本地简报…</div>
   <div id="headlines"></div>
 </section>
+<section class="edition"><div class="deskRow"><h2>实验手记</h2><button id="openJournal">实验记录 ↗</button></div><p>记录研究假设、参数与观察结果，回看每次调整带来的变化。</p></section>
 <footer>Loom 生成的内容可能有误，请核对原始文献。</footer><section id="lab" hidden>
 <div class="lab-row"><h1>实验记录</h1><button id="addRun" class="primary">＋ 新建实验</button></div>
 <div class="lab-row filters"><input type="search" placeholder="搜索名称、参数、指标或结论" aria-label="搜索实验"><select aria-label="项目" id="projectFilter"></select><select aria-label="状态" id="statusFilter"><option value="">全部状态</option><option>计划中</option><option>进行中</option><option>已完成</option><option>失败</option></select></div>

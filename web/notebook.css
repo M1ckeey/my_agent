@@ -1,0 +1,130 @@
+/* Threads of Discovery */
+body :is(h1,h2,h3,.heading){font-family:var(--serif);letter-spacing:.03em}
+body :focus-visible{outline-color:var(--rust)}
+.mast nav :is(a,button):hover,.mast nav a[aria-current="page"],
+.desk:not(.in-lab):not(.in-chat) #deskHome,.desk.in-chat:not(.in-lab) #chatNav,
+.in-lab #experiments{color:var(--rust);border-bottom-color:var(--rust)}
+body #entry #send{color:var(--paper)}
+body #entry #send:hover{background:var(--rust)}
+
+:root{--ink:#2a1c38;--muted:#705648;--accent:#913624;--edge:#c9a67a;--wash:#efd5a5;--paper:#fbeac7;--rust:#993326;--serif:Georgia,SimSun,serif}
+html body:has(.mast){background-color:#f4ddad;background-image:radial-gradient(#582d1810 .65px,transparent .8px);background-size:3px 3px;color:var(--ink)}
+body .mast{background:transparent;border:0;border-bottom:4px double var(--ink);min-height:78px}
+body .mast .brand{font:900 44px/1 Georgia;letter-spacing:-3px;color:var(--ink)}
+.mast .brand img{display:none}
+.mast .brand:before{content:"";width:40px;height:40px;border-radius:50%;transform:rotate(-15deg);background:repeating-linear-gradient(90deg,#942d25 0 4px,transparent 4px 8px),repeating-linear-gradient(#2a1c38 0 4px,transparent 4px 8px)}
+body .mast nav :is(a,button){font-family:var(--serif);font-weight:bold}
+.desk:not(.in-lab):has(#home:not([hidden])) main{
+ grid-template-columns:repeat(12,minmax(0,1fr));gap:0;grid-template-rows:auto auto auto auto 1fr auto auto;
+ padding-top:26px;font-family:var(--serif)}
+.desk #home:not([hidden]),.desk:not(.in-lab) #home:not([hidden])~#entry{display:contents}
+#home .cover{grid-area:1/1/2/6;padding-top:12px}
+#home .coverArt{grid-area:1/6/6/13;align-self:center;justify-self:end;width:93%;height:auto}
+.cover small,.deskRow h2:before,.edition small{font:bold 12px Consolas,monospace;letter-spacing:2px;color:var(--rust)}
+.cover h1{font:900 clamp(46px,5vw,70px)/1.12 var(--serif);letter-spacing:0;margin:18px 0}
+.cover p{line-height:1.8;margin:0 0 18px}
+#home:not([hidden])~#entry>.deskRow{grid-area:2/1/3/6;margin:0 0 8px}
+#home:not([hidden])~#entry>.deskRow h2{display:none}
+#home:not([hidden])~#entry form{grid-area:3/1/4/6;background:var(--paper);border:1px solid var(--ink);border-radius:0;box-shadow:5px 5px var(--ink);padding:16px}
+#home:not([hidden])~#entry textarea{height:62px}
+#home:not([hidden])~#entry .bar span{display:none}
+body #entry #send{background:var(--ink);border-radius:0}
+#home:not([hidden])~#entry #send{width:auto;padding:0 14px}
+#home:not([hidden])~#entry #send:before{content:"发起讨论";white-space:nowrap}
+#home:not([hidden])~#entry #alert{grid-area:4/1/5/6}
+#home:not([hidden])~#entry .links{grid-area:5/1/6/6}
+#home:not([hidden])~#bulletin,#home:not([hidden])~#entry #shelf,.edition{
+ margin:24px 0 0;border:0;border-top:4px double var(--ink);background:transparent;border-radius:0;min-width:0;padding:20px 18px 16px;align-self:stretch}
+#home:not([hidden])~#bulletin{grid-area:6/1/7/5;padding-left:0}
+#home:not([hidden])~#entry #shelf{grid-area:6/5/7/9}
+.edition{grid-area:6/9/7/13;padding-right:0}
+#home[hidden]~.edition{display:none}
+#bulletin:before,#shelf:before,.edition:before{display:block;margin-bottom:13px;font:bold 12px Consolas,monospace;letter-spacing:2px}
+#bulletin:before{content:"═  I. PAPERS";color:var(--rust)}
+#shelf:before{content:"═  II. PROJECTS";color:var(--ink)}
+.edition:before{content:"═  III. EXPERIMENTS"}
+.edition button{padding:0;color:var(--accent)}
+.edition p{line-height:1.8}
+.deskRow h2{color:var(--ink);font-size:22px}
+.deskRow h2:before{display:none}
+.desk footer{border-top:1px solid var(--ink);padding-top:14px;font-family:var(--serif)}
+@media(max-width:960px){
+ .desk:not(.in-lab):has(#home:not([hidden])) main{display:flex;flex-direction:column;gap:0}
+ .desk:not(.in-lab):has(#home:not([hidden])) main>*{flex-shrink:0}
+ #home .coverArt{order:1;width:min(100%,600px)}
+ #home .cover{text-align:center}
+ .cover h1{font-size:clamp(28px,7vw,50px)}
+ .cover h1 br{display:none}
+ #home:not([hidden])~#bulletin,#home:not([hidden])~#entry #shelf,.edition,.desk footer{order:2;padding-inline:0}
+ body .mast .brand{font-size:33px}
+ .mast .brand:before{width:30px;height:30px}
+ #home:not([hidden])~#entry #send{padding:0 6px}
+ #home:not([hidden])~#entry #send:before{display:none}
+}
+
+/* Shared editorial layout */
+body.desk {font-family:Georgia,"Microsoft YaHei",sans-serif;color:var(--ink)}
+body.desk .mast nav :is(a,button){letter-spacing:.04em}
+body.desk :is(button,select,input,textarea,dialog){border-radius:3px}
+body.desk :is(input,textarea,select){color:var(--ink);accent-color:var(--accent)}
+body.desk :is(input,textarea)::placeholder{color:#74594b}
+body.desk :is(input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.desk :is(#new,#send,#create,#save,.primary),body.desk #lab .primary,body.desk .wrap .primary{
+ background:var(--ink);color:var(--paper);box-shadow:none;border-radius:2px}
+body.desk :is(#new,#send,#create,#save,.primary):hover,body.desk #lab .primary:hover,body.desk .wrap .primary:hover{background:var(--accent)}
+body.desk :is(dialog,dialog form,.record,.run,.empty,.wrap form,#myProjects a),
+body.subpage #paper article.card,body #overview .block{
+ background:var(--paper);border:1px solid #ac8264;border-radius:3px;box-shadow:0 3px 0 #522e2514}
+body.desk dialog{color:var(--ink);border-color:var(--ink);box-shadow:5px 5px var(--ink)}
+body.desk dialog form{border:none;box-shadow:none}
+body.desk progress{accent-color:var(--rust)}
+body.desk :is(#model,#searchChats,#runSearch,#runFilter,#search,#kind,#lab input:not([type=checkbox]),#lab select,#lab textarea,.switcher select){
+ background:var(--paper);border:1px solid #b28a6b;border-radius:2px}
+#myProjects a svg{border-radius:50%;color:var(--rust);background:var(--wash)}
+body .deskRow h2:before{display:none}
+body .links button,.mast .controls{color:var(--ink)}
+#model.ready:before{background:#a43a21;box-shadow:0 0 0 3px #e8b28c}
+body #shelf:before{color:var(--ink)}
+body.desk :is(aside,.project-rail){background:#efd2a0;border-right:3px double #967051;color:var(--ink)}
+body.desk :is(aside .heading,.project-rail h2){font:bold 22px var(--serif);padding-block:6px}
+body.desk :is(#history,#list){border-top:1px solid #ae8667;padding-top:10px;scrollbar-color:#ab795a transparent}
+body.desk :is(#history,#list) button{border-left:3px solid transparent;padding:12px 10px;margin-bottom:4px;color:var(--ink)}
+body.desk :is(#history,#list) button:hover{background:#f9e4bb}
+body.desk :is(#history,#list) button.active{border-color:var(--rust);background:var(--paper);color:var(--rust)}
+body.desk #searchChats{padding:11px 12px;width:100%}
+body.in-chat #session{padding:16px 0;color:var(--ink);font:600 18px var(--serif);border-bottom:3px double #967051}
+body.in-chat #sessionRuns{font:13px "Microsoft YaHei",sans-serif}
+body.desk.in-chat #thread{border:0;border-radius:0;background:none;box-shadow:none;padding:24px 4px;scrollbar-color:#ae8464 transparent}
+body.in-chat .chatWelcome{color:var(--ink);justify-items:center}
+.chatWelcome:before{content:"";display:block;width:170px;height:100px;background:url(/static/weave.svg) center 39%/cover;border:2px solid var(--ink);outline:1px solid var(--rust);outline-offset:4px;border-radius:50%;margin-bottom:12px}
+body .chatWelcome h2{font:700 clamp(24px,3vw,36px) var(--serif);margin:16px 0 6px}
+body .chatWelcome p{color:var(--muted);margin:0;font-size:14px}
+#thread article>div:first-child{background:var(--paper);color:var(--ink);border:1px solid #b48d6c;border-radius:3px;box-shadow:3px 3px #74392624;padding:12px 18px}
+#thread article>b{font:bold 23px Georgia,serif;letter-spacing:-1px;color:var(--ink)}
+#thread article>b:before{content:"✦";color:var(--rust);font-size:18px;margin-right:8px}
+#thread pre,body dialog pre{background:#30213b;color:#ffe5b6;padding:16px;border-radius:2px}
+body.desk #entry form{background:var(--paper);border:1px solid var(--ink);border-radius:2px;box-shadow:4px 4px var(--ink)}
+body.desk #entry form:focus-within{border-color:var(--rust);box-shadow:4px 4px var(--rust)}
+body #entry .bar{border-top:1px dashed #b99370;padding-top:10px;color:var(--ink);gap:8px}
+#entry .bar select{padding:5px;background:transparent}
+#entry .bar select:hover{background:var(--wash)}
+body #entry #send{margin-left:auto}
+body.in-chat #entry{margin:10px auto}
+body.in-chat #entry textarea{height:66px}
+body.desk.in-chat footer{border:0;color:var(--muted)}
+.subpage .wrap> .row:first-child,.subpage #paper header,.in-lab #lab>.lab-row:first-child,.subpage #space header{border-bottom:3px double #986e50;padding-bottom:16px;margin-bottom:22px}
+.wrap> .row:first-child h1:before,#paper>h1:before,#lab>.lab-row:first-child h1:before,.project-rail h2:before,aside .heading:before{
+ display:block;color:var(--rust);font:700 11px Consolas,monospace;letter-spacing:2px;margin-bottom:6px}
+.wrap>.row:first-child h1:before{content:"RUN LOG"}
+.wrap:has(#entries)>.row:first-child h1:before{content:"MEMORY ARCHIVE"}
+#lab>.lab-row:first-child h1:before{content:"LAB JOURNAL"}
+.project-rail h2:before{content:"PROJECT FILES"}
+#paper>h1:before{content:"DAILY REVIEW"}
+.subpage #paper .digest{border-left:3px solid var(--rust);background:#f9e7c4}
+body .record b[data-state="已完成"]{background:#ead3ba;color:#492943}
+@media(max-width:600px){
+ body #entry .bar{gap:2px;font-size:12px}
+ body #entry .bar select{padding:4px 0;min-width:0}
+ body.in-chat #thread .chatWelcome:before{width:120px;height:72px}
+ body.in-chat #session{font-size:15px}
+}
