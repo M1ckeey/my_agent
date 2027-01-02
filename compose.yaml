@@ -1,0 +1,67 @@
+name: loom
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    restart: unless-stopped
+    # Only the two containers share this Unix socket. No TCP listener.
+    network_mode: none
+    command: ["postgres", "-c", "listen_addresses="]
+    environment:
+      POSTGRES_DB: loom
+      POSTGRES_USER: loom
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(cat /proc/1/comm)\" = postgres && pg_isready -h /var/run/postgresql -U loom -d loom"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim-bookworm}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LOOM_PORT:-8788}:8787"
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com/v1}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-4096}
+      LLM_RETRIES: ${LLM_RETRIES:-2}
+      LLM_RETRY_DELAY: ${LLM_RETRY_DELAY:-1}
+      LOOM_REFLECTION: ${LOOM_REFLECTION:-1}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      MY_AGENT_MCP_CONFIG: ${MY_AGENT_MCP_CONFIG:-}
+      FEISHU_APP_ID: ${FEISHU_APP_ID:-}
+      FEISHU_APP_SECRET: ${FEISHU_APP_SECRET:-}
+      FEISHU_FOLDER_TOKEN: ${FEISHU_FOLDER_TOKEN:-}
+      RESEARCH_DATABASE_URL: postgresql:///loom?host=/var/run/postgresql&user=loom
+      RESEARCH_CHECKPOINT_BACKEND: postgres
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - socket:/var/run/postgresql:ro
+      - reports:/app/reports
+      - outputs:/app/.task_outputs
+      - papers:/home/loom/.local/share
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/api/projects', timeout=4).close()"]
+      interval: 15s
+      start_period: 20s
+      timeout: 6s
+      retries: 4
+
+volumes:
+  db_data:
+  socket:
+  reports:
+  outputs:
+  papers:

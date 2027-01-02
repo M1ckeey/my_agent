@@ -35,6 +35,24 @@
 
 ## 快速开始
 
+### Docker 一键部署
+
+安装并启动 Docker Desktop（Linux 容器）或 Docker Engine 与 Compose v2。在项目根目录运行：
+
+```bash
+docker compose up --build -d
+```
+
+打开 [http://127.0.0.1:8788](http://127.0.0.1:8788)。首次启动自动初始化 PostgreSQL 和文档索引。无需安装 Python 或单独建库，不配密钥也能管理项目与实验。首次构建需要访问镜像仓库和 PyPI。
+
+- 对话需要在根目录 `.env` 设置 `LLM_API_KEY`、`LLM_MODEL`、`LLM_BASE_URL`。修改后运行 `docker compose up -d`。可用 `LOOM_PORT` 修改本机端口，日报时区 `TZ` 默认 Asia/Shanghai。
+- `docker compose ps` 查看健康状态，`docker compose logs -f web` 查看日志，`docker compose down` 停止并保留数据。**不要加 `-v`，否则会删除数据库、研究报告、工具输出及日报文件卷。**
+- Docker 使用独立的 PostgreSQL，覆盖 `.env` 中的 `RESEARCH_DATABASE_URL`，不会自动导入原生版数据。数据库禁用网络，仅通过专用 Unix 套接字卷信任本组容器连接，请勿向其他容器共享该卷。工作台仅绑定本机，无登录保护，请勿直接对公网开放。
+- 容器里的 localhost 指容器本身。Docker Desktop 访问宿主机模型可在服务允许时使用 `host.docker.internal`。当前 Zotero 集成仅访问回环地址，使用桌面文库请选本机 Python 部署。
+- 拉取基础镜像遇到连接问题时，可在 `.env` 中通过 `PYTHON_IMAGE` 与 `POSTGRES_IMAGE` 指定可信镜像源，保持 Python 3.12 slim bookworm 和 PostgreSQL 16 Alpine 版本。
+
+### 本机 Python 部署
+
 先创建 PostgreSQL 数据库，在项目根目录的 .env 配置 RESEARCH_DATABASE_URL，格式为 postgresql://用户:密码@localhost:5432/research。首次启动需有创建 schema 的权限。旧版本升级时先停止工作台，再运行 python migrate_postgres.py --previous-prefix 旧表名前缀（不含下划线），成功后启动。迁移会校验每行数据，保留原文件，重复执行会跳过已导入的数据。新安装无需迁移。
 
 建议使用 Python 3.11 或更高版本。以下命令以 Windows PowerShell 为例。
@@ -55,7 +73,7 @@ python web_app.py
 ```dotenv
 LLM_API_KEY=填写你的模型密钥
 LLM_BASE_URL=https://api.deepseek.com/v1
-LLM_MODEL=deepseek-flash
+LLM_MODEL=deepseek-v4-flash
 ```
 
 网页搜索另需 `TAVILY_API_KEY`。本地文档检索、Zotero、飞书和 PostgreSQL 可独立启用。不要把真实密钥写入项目文档或提交到 Git。
