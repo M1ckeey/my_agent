@@ -3,7 +3,8 @@
 <p align="center"><strong>一个能够持续感知研究领域动态、理解个人科研知识、辅助实验决策并积累研究经验的个人科研智能体。</strong></p>
 
 <p align="center">
-  <a href="https://m1ckeey.github.io/my_agent/"><strong>▶ 在线体验 · 真实运行回放</strong></a> ·
+  <a href="https://m1ckeey.github.io/my_agent/?demo=1"><strong>▶ 在线体验 Loom 工作台</strong></a> ·
+  <a href="https://m1ckeey.github.io/my_agent/replay.html">真实运行回放</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="docs/paper-digest.md">论文日报</a> ·
   <a href="#研究工作流">研究工作流</a> ·
@@ -11,6 +12,8 @@
   <a href="#开发与评测">开发与评测</a> ·
   <a href="#学习路线">学习路线</a>
 </p>
+
+在线体验版可收藏论文、编辑项目与记忆、对比实验。数据仅保存在当前浏览器。自由输入用于本地检索，示例展示预设导读和真实历史任务，不调用在线模型。
 
 ## 选择入口
 

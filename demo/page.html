@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loom · 在线体验</title><link rel="icon" href="mark.svg"><style>__CSS__
+body.desk main{overflow:auto;display:block}
+body.desk .mast .brand:before{content:""}
+.mast button,.mast a{white-space:nowrap}
+.mast .controls button, .primary{background:var(--ink);color:var(--paper);padding:9px 14px}
+body button:hover{background:var(--wash);color:var(--rust)}
+.primary:hover,.mast .controls button:hover{background:var(--rust);color:var(--paper)}
+button,a{cursor:pointer}
+body .deskRow a,body .room a{color:var(--rust)}
+#entry .links{margin:8px 0;flex-wrap:wrap}
+body #entry .bar{flex-wrap:wrap;gap:6px}
+body #entry .bar button{padding:7px 9px;font-size:13px}
+body #entry #send:before{display:none!important}
+body #entry #send{padding:10px 16px!important}
+body #myProjects button,#headlines button,.sheet,.trace,.compose{background:var(--paper);border:1px solid #aa8059;text-align:left;padding:18px;box-shadow:3px 3px 0 #54252924;border-radius:2px}
+body #myProjects button:hover,#headlines button:hover{border-color:var(--rust)}
+.room,.conversation{width:min(940px,92%);margin:38px auto}
+.room h1{font:700 34px var(--serif);margin:8px 0 20px;overflow-wrap:anywhere}
+small{font:bold 12px Consolas,monospace;color:var(--rust);letter-spacing:1.6px}
+.actions,.choices{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.actions button,.choices button,.stack button,.rail button,.sheet button{border:1px solid var(--edge)}
+.sheet,.trace{margin:18px 0}
+.sheet p,.answer,pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.sheet h2,.trace h2{margin:5px 0 12px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.split{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100%}
+.rail{padding:22px 14px;background:#efd2a0;border-right:3px double #9c7750}
+.rail button{margin-bottom:9px;width:100%;text-align:left;overflow-wrap:anywhere}
+.rail .picked{background:var(--paper);border-left:3px solid var(--rust)}
+details{border-top:1px dashed var(--edge);padding:10px 0}
+details pre{font-size:13px}
+.conversation{max-width:850px;display:flex;flex-direction:column}
+#current{flex:1}
+.chatWelcome{text-align:center;margin:40px auto}
+.chatWelcome:before{margin:auto}
+.compose{margin:14px 0;box-shadow:4px 4px var(--ink);border-color:var(--ink)}
+.compose textarea{height:66px}
+.actions{justify-content:space-between}
+.stack,dialog label{display:grid;gap:12px;margin:15px 0}
+#box form{box-shadow:none;background:none;padding:0}
+#box input,#box textarea,select{background:#fff7d9;border:1px solid var(--edge);padding:10px;width:100%;font:inherit;color:inherit}
+#box textarea{height:145px}
+#box .actions{margin:0}
+#box h2{margin:0}
+#notice:not(:empty){text-align:center;background:#ffccaa}
+@media(max-width:810px){.split{display:block}.rail{display:flex;overflow:auto;gap:10px;padding:12px}.rail button{width:auto;flex:none;max-width:190px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.mast nav{overflow:auto}.room,.conversation{margin:20px auto}.choices button{padding:6px;font-size:13px}.chatWelcome{margin:14px auto}}
+</style><body class="desk"><div class="mast"><a class="brand" href="#home">Loom</a><nav>__NAV__</nav><div class="controls"><button data-do="about">体验版 · 说明</button></div></div><div id="notice"></div><main>
+<section id="home">__COVER__</section>
+<div id="entry"><div class="deskRow"><small>PLAYGROUND　/　静态体验 · 仅本机保存</small></div>
+<form><textarea aria-label="研究问题" required maxlength="1000" placeholder="检索体验库，试试「导航」或「历史记忆」…"></textarea><div class="bar"><button type="button" data-do="skills">科研技能 ▾</button><button type="button" data-do="ask:0">试试实验核查 ↗</button><button id="send" type="submit">检索 →</button></div></form>
+<div class="links"><button data-do="survey">文献综述</button><button data-do="deep">深度研究</button><a href="replay.html">真实运行回放 ↗</a></div>
+<div id="shelf"><div class="deskRow"><h2>我的项目</h2><a href="#projects">全部项目 ↗</a></div><div id="myProjects"></div></div></div>
+<section id="bulletin"><div class="deskRow"><h2>论文日报</h2><a href="#papers">经典选读 ↗</a></div><div id="headlines"></div></section>
+<section class="edition"><div class="deskRow"><h2>实验手记</h2><a href="#lab">实验记录 ↗</a></div><p>改变历史窗口后，导航成功率提高了多少？</p><button data-do="compare">对比两组实验 →</button></section>
+<footer>LOOM　 /　 WEAVING IDEAS INTO DISCOVERY.　 ·　 示例资料与历史记录，无实时模型调用。</footer></main>
+<dialog id="box"></dialog><script>const cases=__CASES__
+__JS__</script></body></html>
