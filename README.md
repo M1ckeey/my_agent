@@ -3,6 +3,7 @@
 <p align="center"><strong>一个能够持续感知研究领域动态、理解个人科研知识、辅助实验决策并积累研究经验的个人科研智能体。</strong></p>
 
 <p align="center">
+  <a href="https://m1ckeey.github.io/my_agent/"><strong>▶ 在线体验 · 真实运行回放</strong></a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="docs/paper-digest.md">论文日报</a> ·
   <a href="#研究工作流">研究工作流</a> ·

@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loom · 运行回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4ddad;color:#291e38;font:15px/1.65 "Microsoft YaHei",sans-serif;--red:#963523;--ink:#291e38;--paper:#fff0cd}
+main{width:min(1150px,92%);margin:auto;padding-bottom:40px}
+header,.row,nav,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:4px double;padding:12px 0}a{color:inherit}header b{font:900 38px Georgia;letter-spacing:-2px}header b:before{content:"";display:inline-block;width:34px;height:34px;vertical-align:-4px;margin-right:11px;border-radius:50%;transform:rotate(-15deg);background:repeating-linear-gradient(90deg,#942d25 0 4px,transparent 4px 8px),repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 8px)}
+small,label{font:700 12px/1.6 Consolas,monospace;letter-spacing:1.5px;color:var(--red)}
+.hero{display:grid;grid-template-columns:1fr 34%;align-items:center;gap:32px;padding:24px 0}
+.hero svg{width:100%;max-height:230px;display:block}h1,h2,p{margin:0}h1,h2{font-family:Georgia,SimSun,serif}h1{font-size:clamp(31px,4vw,55px);margin:6px 0 10px;line-height:1.25}h2{font-size:23px}
+button,select{color:inherit;cursor:pointer;font:inherit;background:none;border:1px solid;padding:8px 14px;border-radius:2px;max-width:100%}button:hover,select:hover{background:#eac38a}button.active,#play{background:var(--ink);color:var(--paper)}button:disabled{opacity:.45;cursor:default}nav{border-block:1px solid;padding:14px 0}nav div{display:flex;gap:6px}.layout{display:grid;grid-template-columns:30% 1fr;gap:28px;margin-top:23px}
+aside,article{min-width:0}aside button{display:block;width:100%;margin-top:8px;text-align:left;border-color:#bd9269}aside button.active{background:var(--red)}select{width:100%;margin-top:12px;background:var(--paper)}
+article{background:var(--paper);border:1px solid;padding:22px 26px;box-shadow:5px 5px var(--ink)}.controls{justify-content:start;margin:16px 0;gap:8px}.controls select{margin:0;width:auto;margin-left:auto}
+progress{width:100%;height:8px;accent-color:var(--red);display:block;margin:12px 0}details{border-top:1px solid #cba87a;padding:10px 0}summary{cursor:pointer;font-weight:bold;overflow-wrap:anywhere}pre{white-space:pre-wrap;font:14px/1.7 Consolas,monospace;overflow-wrap:anywhere;margin:8px 0;background:#f1dfbb;padding:12px}#events{max-height:365px;overflow:auto}#events details:last-child{color:#802d20}.pass{color:#235448}.fail{color:var(--red)}
+#stats{margin:19px 0;font:14px/2 Consolas,monospace}footer{border-top:3px double;margin-top:30px;padding-top:14px;font-size:13px}#prompt{padding:8px 0}#score{font-weight:bold}aside p{font-size:13px;margin-top:12px}
+@media(max-width:750px){.hero,.layout{display:block}.hero svg{display:none}.layout{margin-top:14px}article{padding:14px;margin-top:15px}button,select{padding:7px 9px;font-size:14px}aside button{display:inline-block;width:auto;margin-right:4px}#stats{margin:8px 0}.controls{gap:5px}header small{display:none}}
+</style>
+<main><header><b>Loom</b><small>WEAVING IDEAS INTO DISCOVERY</small><a href="https://github.com/M1ckeey/my_agent">返回 GitHub ↗</a></header>
+<div class="hero"><div><small>LOOMBENCH　 /　 真实运行回放</small><h1>看 Loom 如何核查实验</h1><p>从 40 份实验记录和 18 条论文数据中，筛选有效版本、计算差值、核对引用。选一道题，跟着模型走一遍。</p></div>__ART__</div>
+<nav><div><button id="scoped">Loom Harness</button><button id="basic">基础 ReAct</button></div><small>DEEPSEEK V4 FLASH　 /　 16K TOKEN　 /　 最多 5 轮</small></nav>
+<div class="layout"><aside><label for="cases">01　选择任务</label><div id="picks"></div><select id="cases"></select><div id="stats"></div><details><summary>查看原题和评分要求</summary><pre id="question"></pre></details><details><summary>论文原始数据</summary><pre id="paper"></pre></details></aside>
+<article><div class="row"><small id="step"></small><span id="score"></span></div><h2 id="title"></h2><p id="prompt"></p><progress id="progress"></progress>
+<div class="controls"><button id="play">▶ 开始回放</button><button id="next">下一步</button><button id="reset">重置</button><select id="speed" aria-label="播放速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<div id="events" aria-live="polite"></div>
+<details><summary>每轮 Token 用量</summary><pre id="usage"></pre></details></article></div>
+<footer>100 道合成科研题 · 200 次真实模型运行。按记录顺序定速回放，不发起模型请求。原始记录保留了工具名、调用参数和最终答案，未保存工具返回值或逐步时间戳。非结构化答案已在公开记录中置空。<br>两组均采用预算提前收尾策略。完整通过要求读取论文且方向、数值、报告编号、行号均正确。<a href="https://github.com/M1ckeey/my_agent/blob/main/eval/budget100.md">评测说明 ↗</a></footer></main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id)
+const names={weighted:'按样本量加权',latency:'双侧延迟筛选',relative:'相对增幅',transfer:'跨域迁移',balanced:'调和均值'}
+let key='D002',arm='scoped',pos=0,timer,run
+for(const [id,item] of Object.entries(data))$('cases').add(new Option(id+' · '+names[item.kind],id))
+for(const [id,name] of Object.entries({D002:'延迟约束',D010:'多步计算',D015:'失败复盘'})){let b=document.createElement('button');b.textContent=id+'　'+name;b.id=id;b.onclick=()=>choose(id);$('picks').append(b)}
+function pause(){clearInterval(timer);timer=null;$('play').textContent=pos===run.tools.length+1?'↻ 重新播放':pos?'▶ 继续':'▶ 开始回放'}
+function choose(id,mode=arm){
+key=id;arm=mode;pos=0;let t=data[id];run=t[arm];pause()
+$('cases').value=id
+for(let b of document.querySelectorAll('nav button,#picks button'))b.classList.toggle('active',b.id===arm||b.id===id)
+$('title').textContent=id+' · '+names[t.kind]
+$('prompt').textContent=t.query.split('。').slice(1,4).join('。')+'。'
+$('question').textContent=t.query
+$('paper').textContent=t.excerpt.trim().split('\n').map((s,i)=>(i+1)+'  '+s).join('\n')
+$('stats').textContent=run.usage.length+' 次模型请求 · '+run.tools.length+' 次工具调用 · '+run.usage.reduce((s,u)=>s+u[2],0).toLocaleString()+' Token · '+run.seconds+' 秒'
+$('usage').textContent=run.usage.map(([a,b,c],i)=>'第 '+(i+1)+' 轮　输入 '+a+' + 输出 '+b+' = '+c).join('\n')
+$('events').replaceChildren();$('score').textContent='';$('progress').max=run.tools.length+1;update()
+}
+function update(){
+$('step').textContent='02　执行轨迹　'+pos+' / '+$('progress').max
+$('progress').value=pos;$('next').disabled=pos===$('progress').max
+}
+function add(title,value,open=true){
+let d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('pre')
+s.textContent=title;p.textContent=value;d.append(s,p);d.open=open;$('events').append(d)
+}
+function pretty(s){try{return JSON.stringify(JSON.parse(s),null,2)}catch{return s}}
+function advance(){
+if(pos>run.tools.length)return
+let e=$('events');for(let d of e.children)d.open=false
+if(pos<run.tools.length){
+let [tool,args]=run.tools[pos]
+add((pos+1)+'　'+({read_file:'读取论文',memory_read:'按索引读取笔记',calculator:'计算表达式'}[tool]||'调用工具')+' · '+tool,pretty(args))
+}else{
+add('模型最终回答',run.answer||'未保留可解析的 JSON 答案')
+add('逐项判分与标准答案',Object.entries(run.marks).map(([k,v])=>(v?'✓ ':'× ')+({direction:'方向',numeric:'数值',reports:'报告编号',lines:'引用行号'}[k])).join('　')+'\n'+JSON.stringify(data[key].gold,null,2),false)
+$('score').textContent=run.passed?'✓ 核查通过':'× 未通过';$('score').className=run.passed?'pass':'fail'
+}
+pos++;update();if(pos>run.tools.length)pause();else if(!timer)pause()
+e.scrollTop=e.scrollHeight
+}
+function start(){if(pos>run.tools.length)choose(key);timer=setInterval(advance,2100/Number($('speed').value));$('play').textContent='Ⅱ 暂停';advance()}
+$('speed').onchange=()=>{if(timer){clearInterval(timer);timer=setInterval(advance,2100/Number($('speed').value))}}
+$('play').onclick=()=>timer?pause():start()
+$('next').onclick=()=>{pause();advance()}
+$('reset').onclick=()=>choose(key)
+$('cases').onchange=e=>choose(e.target.value)
+for(let a of ['scoped','basic'])$(a).onclick=()=>choose(key,a)
+choose(key)
+</script></html>
